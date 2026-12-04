@@ -18,7 +18,7 @@ Texts for each place, in Steve's voice. One line per paragraph. Order and rules:
 | r/CLI, r/tui | ✓ posted 2026-12-04: https://www.reddit.com/r/CLI/comments/1ycj20b/ · crosspost https://www.reddit.com/r/tui/comments/1ycj2f9/ (AI assisted) |
 | r/rust weekly thread | ✓ commented 2026-12-04 (week 49): https://www.reddit.com/r/rust/comments/1y90xaz/comment/19tlud2w7p6oy/ |
 | Hacker News (Show HN) | ✗ [dead] right after posting (2026-12-04): https://news.ycombinator.com/item?id=50758157; account limited since the flagged Musinator post. Emailed hn@ycombinator.com 2026-12-04 asking for a review |
-| X | open (account blocked as automated) |
+| X | open: account fixed by X 2026-12-04; thread below |
 | Bluesky | ✓ posted 2026-12-04 (4-post thread with video): https://bsky.app/profile/stevinator.com |
 | Omarchy Discord | ✓ posted 2026-12-04 in #omarchy-apps |
 | dev.to, Medium, Substack | dev.to ✓ https://dev.to/smanookian/calinator-your-calendar-in-the-terminal-synced-pih · Medium ✓ https://medium.com/@smanookian/calinator-your-calendar-in-the-terminal-synced-stevinator-fc291fb81a51 · Substack ✓ https://smanookian.substack.com/p/calinator-my-calendar-moved-into |
@@ -132,6 +132,48 @@ I hope to see you next time. Steve out. Tschau!
 ```
 
 r/tui: on the r/CLI post click **Crosspost** → r/tui, keep the title, flair **AI assisted**.
+
+## X thread
+
+Relay extension **off** first (chrome://extensions), or post from the phone app. Post 1 with the video `docs/demo/calinator-demo.mp4`, then 2–5 with "+" in the same composer, then "Post all". No curl line on X. Max 280 characters per post (checked).
+
+**1/** (with the video)
+```
+My calendar was the one thing I still opened in a browser tab.
+
+So I built Calinator: a calendar for the terminal that syncs both ways with Google Calendar, iCloud and any CalDAV server. Free and open source, for Omarchy and Linux.
+
+#Omarchy #Linux #Rust
+```
+
+**2/**
+```
+Press a and type "lunch with Sarah tomorrow 1pm". It's in your calendar, and on your phone a minute later.
+
+Day, week, month and agenda views. Repeating events ask: this one, this and following, or all.
+```
+
+**3/**
+```
+Works offline and never loses an edit. If an event changed on both sides, your version is kept.
+
+Reminders even with the app closed. It follows your Omarchy theme live and shows the next event in the bar.
+```
+
+**4/**
+```
+The first day brought three wishes on Reddit, and all three shipped the same day: vdirsyncer folders for khal users, a config file for your dotfiles, and editing events from the command line.
+
+Updates come inside the app with U.
+```
+
+**5/**
+```
+Everything else, and the one-line install:
+https://stevinator.com/apps/calinator
+
+I hope to see you next time. Steve out. Tschau!
+```
 
 ## Bluesky
 
