@@ -23,7 +23,7 @@ Texts for each place, in Steve's voice. One line per paragraph. Order and rules:
 | Omarchy Discord | ✓ posted 2026-12-04 in #omarchy-apps |
 | dev.to, Medium, Substack | dev.to ✓ https://dev.to/smanookian/calinator-your-calendar-in-the-terminal-synced-pih · Medium ✓ https://medium.com/@smanookian/calinator-your-calendar-in-the-terminal-synced-stevinator-fc291fb81a51 · Substack ✓ https://smanookian.substack.com/p/calinator-my-calendar-moved-into |
 | LinkedIn | open (after the first week) |
-| r/commandline | open (repo is older than 30 days; written by Steve) |
+| r/commandline | planned Mon 2026-12-07 (reminder in Todonator); written by Steve |
 
 ## r/omarchy
 
@@ -181,6 +181,18 @@ What would you need from a terminal calendar to use it every day?
 
 I hope to see you next time. Steve out. Tschau!
 ```
+
+## r/commandline (Monday 2026-12-07, written by Steve)
+
+Rules read 2026-12-04: title and text must **not** be AI-written; projects older than 30 days (created 2026-11-02 ✓); the post must say **"This software's code is partially AI-generated."**; list similar software and how it differs (rule 8); link directly; flair **Terminal User Interface**. Show the draft for a fact/rule check before posting.
+
+Facts (angle: what happened after the launch):
+- Terminal calendar with two-way sync for Google, iCloud and CalDAV; since v0.1.4 also vdirsyncer folders (khal users).
+- Three features from comments within a day: vdir support (v0.1.4), settings and keys in `~/.config/calinator/config.toml` for dotfiles (v0.1.5), `calinator events edit` with `--scope this|following|all` for series (v0.1.5).
+- CLI: `--json` everywhere; `agenda`, `events create/edit/delete`, `search`, `sync`; `--bar` for Waybar.
+- Alternatives: calcurse (local-first, CalDAV sync is a separate script), khal + vdirsyncer (two tools, own Google API keys; Calinator can now use khal's folder), gcalcli (Google only, no TUI).
+- Designed, reviewed and tested by Steve (15+ years as a developer) with his own calendars.
+- Link: https://github.com/smanookian/calinator
 
 ## Newsletter (Kit)
 
