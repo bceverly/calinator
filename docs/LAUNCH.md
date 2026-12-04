@@ -18,7 +18,8 @@ Texts for each place, in Steve's voice. One line per paragraph. Order and rules:
 | r/CLI, r/tui | ✓ posted 2026-12-04: https://www.reddit.com/r/CLI/comments/1ycj20b/ · crosspost https://www.reddit.com/r/tui/comments/1ycj2f9/ (AI assisted) |
 | r/rust weekly thread | ✓ commented 2026-12-04 (week 49): https://www.reddit.com/r/rust/comments/1y90xaz/comment/19tlud2w7p6oy/ |
 | Hacker News (Show HN) | ✗ [dead] right after posting (2026-12-04): https://news.ycombinator.com/item?id=50758157; account limited since the flagged Musinator post. Emailed hn@ycombinator.com 2026-12-04 asking for a review |
-| X | open |
+| X | open (account blocked as automated) |
+| Bluesky | open: thread below |
 | Omarchy Discord | ✓ posted 2026-12-04 in #omarchy-apps |
 | dev.to, Medium, Substack | dev.to ✓ https://dev.to/smanookian/calinator-your-calendar-in-the-terminal-synced-pih · Medium ✓ https://medium.com/@smanookian/calinator-your-calendar-in-the-terminal-synced-stevinator-fc291fb81a51 · Substack ✓ https://smanookian.substack.com/p/calinator-my-calendar-moved-into |
 | LinkedIn | open (after the first week) |
@@ -131,6 +132,41 @@ I hope to see you next time. Steve out. Tschau!
 ```
 
 r/tui: on the r/CLI post click **Crosspost** → r/tui, keep the title, flair **AI assisted**.
+
+## Bluesky
+
+300 characters per post. Video `docs/demo/calinator-demo.mp4` on post 1. Build the thread in one composer ("Add another post"). Post by hand, not from a debug-attached browser.
+
+**1/** (with the video)
+```
+My calendar was the one thing I still opened in a browser tab.
+
+So I built Calinator: a calendar for the terminal that syncs both ways with Google Calendar, iCloud and any CalDAV server. Free and open source, for Omarchy and any Linux.
+
+#Linux #Rust #Omarchy #OpenSource
+```
+
+**2/**
+```
+Press a and type "lunch with Sarah tomorrow 1pm". It's in your calendar, and on your phone a minute later.
+
+Day, week, month and agenda views. Repeating events ask: this one, this and following, or all.
+```
+
+**3/**
+```
+It works offline and never loses an edit. If an event changed on both sides, your version is kept.
+
+Reminders even with the app closed, invites with yes / maybe / no, and it follows your Omarchy theme live. Updates come inside the app with U.
+```
+
+**4/**
+```
+One line to install, no sudo, and everything else:
+https://stevinator.com/apps/calinator
+
+Most of the code was written with an AI coding assistant; I designed it, reviewed it and tested it with my own calendars.
+```
 
 ## Omarchy Discord
 
