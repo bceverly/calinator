@@ -16,7 +16,7 @@ Texts for each place, in Steve's voice. One line per paragraph. Order and rules:
 | r/omarchy | ✓ posted 2026-12-04: https://www.reddit.com/r/omarchy/comments/1yciq8o/ |
 | r/unixporn | ✓ posted 2026-12-04 (Material): https://www.reddit.com/r/unixporn/comments/1ycivcc/ |
 | r/CLI, r/tui | ✓ posted 2026-12-04: https://www.reddit.com/r/CLI/comments/1ycj20b/ · crosspost https://www.reddit.com/r/tui/comments/1ycj2f9/ (AI assisted) |
-| r/rust weekly thread | open |
+| r/rust weekly thread | ✓ commented 2026-12-04 (week 49): https://www.reddit.com/r/rust/comments/1y90xaz/comment/19tlud2w7p6oy/ |
 | Hacker News (Show HN) | open |
 | X | open |
 | Omarchy Discord | open |
