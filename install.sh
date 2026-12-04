@@ -4,14 +4,15 @@
 #   curl -fsSL https://raw.githubusercontent.com/smanookian/calinator/main/install.sh | sh
 #
 # Run from a source checkout to build and install that instead.
-# While the repository is private, the download uses the GitHub CLI (gh).
 # INSTALL_DIR changes where the binary goes (default ~/.local/bin).
 set -eu
 
 REPO="smanookian/calinator"
 ASSET="calinator-x86_64-linux.tar.gz"
 BIN_DIR="${INSTALL_DIR:-$HOME/.local/bin}"
-APP_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
+SHARE="${XDG_DATA_HOME:-$HOME/.local/share}"
+APP_DIR="$SHARE/applications"
+ICON_DIR="$SHARE/icons/hicolor/scalable/apps"
 
 say() { printf '%s\n' "$*"; }
 fail() { say "calinator install: $*" >&2; exit 1; }
@@ -31,24 +32,29 @@ if [ -n "$HERE" ] && [ -f "$HERE/Cargo.toml" ] && grep -q '^name = "calinator"' 
   (cd "$HERE" && cargo build --release --locked -p calinator)
   cp "$HERE/target/release/calinator" "$TMP/calinator"
   DESKTOP="$HERE/packaging/calinator.desktop"
+  ICON="$HERE/docs/logo/calinator.svg"
 else
+  # Release builds exist only for Linux x86_64; anything else builds from a checkout.
   case "$(uname -s)-$(uname -m)" in
     Linux-x86_64) ;;
-    *) fail "release builds are Linux x86_64 only; build from a source checkout instead" ;;
+    *) fail "release builds are Linux x86_64 only; build from a source checkout instead:
+  git clone https://github.com/$REPO && cd calinator && ./install.sh" ;;
   esac
   URL="https://github.com/$REPO/releases/latest/download/$ASSET"
   say "Downloading $URL"
-  if ! curl -fsSL "$URL" -o "$TMP/c.tar.gz" 2>/dev/null; then
-    # Private repository: download with the GitHub CLI, which is signed in.
-    command -v gh >/dev/null || fail "download failed (private repository? install gh and run: gh auth login)"
-    gh release download -R "$REPO" -p "$ASSET" -O "$TMP/c.tar.gz" || fail "download failed"
-  fi
+  curl -fsSL "$URL" -o "$TMP/c.tar.gz" || fail "download failed: check that you are online"
+  curl -fsSL "$URL.sha256" -o "$TMP/c.sha256" || fail "could not download the checksum"
+  want=$(cut -d' ' -f1 "$TMP/c.sha256")
+  got=$(sha256sum "$TMP/c.tar.gz" | cut -d' ' -f1)
+  [ -n "$want" ] && [ "$want" = "$got" ] || fail "the download is damaged (checksum does not match); try again"
   tar -xzf "$TMP/c.tar.gz" -C "$TMP"
   DESKTOP="$TMP/calinator.desktop"
+  ICON="$TMP/calinator.svg"
 fi
 
 mkdir -p "$BIN_DIR" "$APP_DIR"
 install -m 755 "$TMP/calinator" "$BIN_DIR/calinator"
+if [ -f "$ICON" ]; then mkdir -p "$ICON_DIR" && install -m 644 "$ICON" "$ICON_DIR/calinator.svg"; fi
 if [ -f "$DESKTOP" ]; then
   # Point the launcher at this binary, so it works without ~/.local/bin in PATH.
   sed "s|^Exec=calinator|Exec=$BIN_DIR/calinator|" "$DESKTOP" > "$APP_DIR/calinator.desktop"
@@ -58,6 +64,8 @@ if [ -f "$DESKTOP" ]; then
   fi
   command -v update-desktop-database >/dev/null && update-desktop-database "$APP_DIR" 2>/dev/null || true
 fi
+# The reminder service runs the program too: start the new one.
+command -v systemctl >/dev/null && systemctl --user try-restart calinator.service 2>/dev/null || true
 
 say "Installed $BIN_DIR/calinator"
 case ":$PATH:" in
@@ -66,3 +74,4 @@ case ":$PATH:" in
 esac
 say "Run: calinator   (check your setup with: calinator doctor)"
 say "Reminders with the app closed: calinator daemon --install"
+say "Updates: press U in the app, or run: calinator update"

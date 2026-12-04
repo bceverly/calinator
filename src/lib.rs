@@ -19,4 +19,5 @@ pub mod settings;
 pub mod store;
 pub mod sync;
 pub mod tz;
+pub mod update;
 pub mod webcal;

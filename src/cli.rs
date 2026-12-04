@@ -32,6 +32,7 @@ Usage:
   calinator accounts remove ID
   calinator --bar                   next event for the Omarchy bar / Waybar
   calinator doctor                  check that everything works
+  calinator update                  install the newest version
   calinator daemon [--install | --uninstall]
                                     reminders with the app closed
 

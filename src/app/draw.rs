@@ -994,6 +994,9 @@ fn status_bar(f: &mut Frame, app: &mut App, r: Rect) {
                     if app.conflicts == 1 { "" } else { "s" }
                 ));
             }
+            if let Some(rel) = &app.update {
+                parts.push(format!("{} update to v{}", app.keys.hint(Action::Update), rel.version));
+            }
             let now = app.now();
             let on: Vec<&str> = app.calendars.iter().filter(|c| c.enabled).map(|c| c.id.as_str()).collect();
             let shown: Vec<Event> = app.events.iter().filter(|e| on.contains(&e.calendar.as_str())).cloned().collect();

@@ -35,6 +35,7 @@ fn main() {
             }
             return;
         }
+        "update" => std::process::exit(calinator::update::cli()),
         "doctor" => {
             let checks = doctor::run(&db);
             for c in &checks {

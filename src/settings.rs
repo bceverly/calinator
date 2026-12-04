@@ -42,6 +42,10 @@ pub struct Settings {
     pub show_in_bar: bool,
     /// Ask before the app closes.
     pub confirm_quit: bool,
+    /// Look for a new version on GitHub once a day (asked at the first start).
+    pub update_check: bool,
+    /// The first-start question about update checks was answered.
+    pub update_asked: bool,
     /// Remapped keys: action id → keys. Missing actions use the defaults.
     pub keys: std::collections::HashMap<String, Vec<String>>,
 }
@@ -70,6 +74,8 @@ impl Default for Settings {
             notifications: true,
             show_in_bar: true,
             confirm_quit: false,
+            update_check: false,
+            update_asked: false,
             keys: Default::default(),
         }
     }

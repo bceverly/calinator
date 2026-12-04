@@ -46,6 +46,7 @@ pub enum Action {
     Themes,
     Settings,
     Help,
+    Update,
     Quit,
 }
 
@@ -101,6 +102,7 @@ actions! {
     Themes "themes" "App" "Themes" ["T"];
     Settings "settings" "App" "Settings" ["S"];
     Help "help" "App" "Help: all keys" ["?"];
+    Update "update" "App" "Update Calinator" ["U"];
     Quit "quit" "App" "Quit" ["q", "ctrl+c"];
 }
 
@@ -281,6 +283,17 @@ impl Keymap {
     pub fn conflict(&self, c: &Chord, not: Action) -> Option<Action> {
         ACTIONS.iter().map(|i| i.action).find(|a| *a != not && same_context(*a, not) && self.keys(*a).contains(c))
     }
+
+    /// The keys for `a` after setting `c`: next to the current ones (`add`), or
+    /// instead of them.
+    pub fn keys_with(&self, a: Action, c: Chord, add: bool) -> Vec<String> {
+        let mut v: Vec<String> = if add { self.keys(a).iter().map(chord_id).collect() } else { Vec::new() };
+        let id = chord_id(&c);
+        if !v.contains(&id) {
+            v.push(id);
+        }
+        v
+    }
 }
 
 #[cfg(test)]
@@ -321,5 +334,26 @@ mod tests {
                 assert_eq!(k.conflict(c, i.action), None, "{} clashes on {c}", i.id);
             }
         }
+    }
+
+    #[test]
+    fn add_key_keeps_the_others() {
+        let mut o = HashMap::new();
+        let k = Keymap::new(&o);
+        let f9 = Chord::parse("f9").unwrap();
+        assert_eq!(k.conflict(&f9, Action::Right), None);
+        o.insert("right".to_string(), k.keys_with(Action::Right, f9, true));
+        let k = Keymap::new(&o);
+        // l and → still work, and f9 too.
+        assert_eq!(k.action(&ev(KeyCode::Char('l'), KeyModifiers::NONE)), Some(Action::Right));
+        assert_eq!(k.action(&ev(KeyCode::Right, KeyModifiers::NONE)), Some(Action::Right));
+        assert_eq!(k.action(&ev(KeyCode::F(9), KeyModifiers::NONE)), Some(Action::Right));
+        // Adding a key it already has keeps one copy.
+        assert_eq!(k.keys_with(Action::Right, f9, true).len(), k.keys(Action::Right).len());
+        // Replacing leaves only the new key.
+        o.insert("right".to_string(), k.keys_with(Action::Right, f9, false));
+        let k = Keymap::new(&o);
+        assert_eq!(k.keys(Action::Right), &[f9]);
+        assert_eq!(k.action(&ev(KeyCode::Char('l'), KeyModifiers::NONE)), None);
     }
 }

@@ -114,6 +114,21 @@ pub struct App {
     pub conflicts: usize,
     /// Changes waiting for upload.
     pub pending: usize,
+    /// A newer version on GitHub (from the daily check or `U`).
+    pub update: Option<crate::update::Release>,
+    /// Answers from update checks and installs, done on their own thread.
+    updates: (Sender<UpdateMsg>, Receiver<UpdateMsg>),
+    /// After quitting, start this program (the updated Calinator).
+    pub restart: Option<std::path::PathBuf>,
+}
+
+enum UpdateMsg {
+    /// `asked`: the user pressed U or "Check now", so say "no update" too.
+    Found {
+        asked: bool,
+        res: Result<Option<crate::update::Release>, String>,
+    },
+    Installed(Result<std::path::PathBuf, String>),
 }
 
 impl App {
@@ -148,6 +163,9 @@ impl App {
             accounts: Vec::new(),
             conflicts: 0,
             pending: 0,
+            update: None,
+            updates: channel(),
+            restart: None,
             settings,
             store,
         };
@@ -228,6 +246,25 @@ impl App {
 
     pub fn flash(&mut self, msg: impl Into<String>) {
         self.status = Some((msg.into(), Instant::now()));
+    }
+
+    /// Look for a new version on a thread; the answer arrives in `tick`.
+    pub fn check_update(&mut self, asked: bool) {
+        if asked {
+            self.flash("Checking for updates…");
+        }
+        let tx = self.updates.0.clone();
+        std::thread::spawn(move || {
+            let res = crate::update::latest().map(|r| crate::update::newer(&r.version, crate::update::current()).then_some(r));
+            let _ = tx.send(UpdateMsg::Found { asked, res });
+        });
+    }
+
+    pub fn install_update(&mut self, rel: crate::update::Release) {
+        let tx = self.updates.0.clone();
+        std::thread::spawn(move || {
+            let _ = tx.send(UpdateMsg::Installed(crate::update::install(&rel)));
+        });
     }
 
     /// Occurrences on a day, all-day first.
@@ -670,6 +707,10 @@ impl App {
             Action::Themes => self.dialog = Some(Dialog::Themes(prefs::ThemePicker::new(self))),
             Action::Settings => self.dialog = Some(Dialog::Settings(prefs::SettingsUi::default())),
             Action::Help => self.dialog = Some(Dialog::Help { scroll: 0 }),
+            Action::Update => match self.update.clone() {
+                Some(rel) => self.dialog = Some(Dialog::update(rel)),
+                None => self.check_update(true),
+            },
             Action::RsvpYes | Action::RsvpNo | Action::RsvpMaybe => {}
         }
     }
@@ -712,6 +753,36 @@ impl App {
                 Msg::Done(_) => {
                     self.syncing = false;
                     self.reload();
+                }
+            }
+        }
+        let answers: Vec<UpdateMsg> = self.updates.1.try_iter().collect();
+        for m in answers {
+            match m {
+                UpdateMsg::Found { asked, res } => match res {
+                    Ok(Some(rel)) if asked || !crate::update::skipped(&rel.version) => {
+                        if asked && self.dialog.is_none() {
+                            self.dialog = Some(Dialog::update(rel.clone()));
+                        }
+                        self.update = Some(rel);
+                    }
+                    Ok(None) if asked => self.flash(format!("You have the newest version (v{})", crate::update::current())),
+                    Err(e) if asked => self.flash(format!("⚠ Update check failed: {e}")),
+                    _ => {}
+                },
+                UpdateMsg::Installed(res) => {
+                    let version = self.update.take().map(|r| r.version).unwrap_or_default();
+                    if let Some(Dialog::Update { state, .. }) = &mut self.dialog {
+                        *state = match res {
+                            Ok(path) => dialogs::UpdateState::Done(path),
+                            Err(e) => dialogs::UpdateState::Failed(e),
+                        };
+                    } else {
+                        match res {
+                            Ok(_) => self.flash(format!("Installed v{version}: restart Calinator to use it")),
+                            Err(e) => self.flash(format!("⚠ Update failed: {e}")),
+                        }
+                    }
                 }
             }
         }
@@ -758,6 +829,13 @@ pub fn run(store: Store, db: &Path, message: Option<String>) -> std::io::Result<
         // First run: offer to add an online calendar.
         app.dialog = Some(Dialog::Accounts(accounts::AccountsUi::welcome()));
     }
+    // Ask once whether Calinator may look for updates; the question waits
+    // while another dialog is open.
+    if app.dialog.is_none() && !app.settings.update_asked {
+        app.dialog = Some(Dialog::UpdateAsk);
+    } else if app.settings.update_check && crate::update::take_due() {
+        app.check_update(false);
+    }
     let (tx, rx) = channel();
     app.sync_now = Some(crate::daemon::Background::spawn(db, tx));
     app.background = Some(rx);
@@ -788,5 +866,12 @@ pub fn run(store: Store, db: &Path, message: Option<String>) -> std::io::Result<
     })();
     let _ = crossterm::execute!(std::io::stdout(), crossterm::event::DisableMouseCapture);
     ratatui::restore();
+    if let (Ok(()), Some(exe)) = (&result, app.restart.take()) {
+        // Start the new version in this terminal, on the same calendar file
+        // (not with the other arguments: an opened .ics file was imported already).
+        use std::os::unix::process::CommandExt;
+        let e = std::process::Command::new(&exe).arg("--db").arg(db).exec();
+        eprintln!("calinator: can't start the new version ({e}). Run calinator again.");
+    }
     result
 }

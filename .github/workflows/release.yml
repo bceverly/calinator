@@ -26,6 +26,10 @@ jobs:
         run: |
           mkdir dist
           cp target/release/calinator packaging/calinator.desktop LICENSE README.md dist/
+          cp docs/logo/calinator.svg dist/calinator.svg
+          # This version's part of CHANGELOG.md is the release note (Calinator shows it on U).
+          awk -v v="## $GITHUB_REF_NAME" '$0==v{on=1;next} /^## /{on=0} on' CHANGELOG.md > notes.md
+          [ -s notes.md ] || echo "See README for install and keys." > notes.md
           tar -czf calinator-x86_64-linux.tar.gz -C dist .
           sha256sum calinator-x86_64-linux.tar.gz > calinator-x86_64-linux.tar.gz.sha256
       - name: Publish
@@ -33,5 +37,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" calinator-x86_64-linux.tar.gz calinator-x86_64-linux.tar.gz.sha256 \
-            --title "Calinator $GITHUB_REF_NAME" --notes "See README for install and keys." || \
+            --title "Calinator $GITHUB_REF_NAME" --notes-file notes.md || \
           gh release upload "$GITHUB_REF_NAME" calinator-x86_64-linux.tar.gz calinator-x86_64-linux.tar.gz.sha256 --clobber

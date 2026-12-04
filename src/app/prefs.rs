@@ -10,7 +10,7 @@ use super::dialogs::{Dialog, frame};
 use super::draw::{c, fill, put, put_right};
 use super::input::Input;
 use super::{App, theme};
-use crate::keys::{ACTIONS, Action, Chord, chord_id};
+use crate::keys::{ACTIONS, Action, Chord};
 use crate::model::{Calendar, new_id};
 
 // ---------- Themes ----------
@@ -103,6 +103,8 @@ enum Row {
     Corners,
     Shadow,
     ConfirmQuit,
+    Updates,
+    CheckUpdate,
     Keys,
     Calendar(usize),
     NewCalendar,
@@ -124,6 +126,8 @@ struct KeysUi {
     sel: usize,
     /// Waiting for the new key.
     capture: bool,
+    /// The captured key goes next to the action's keys instead of replacing them.
+    add: bool,
     note: Option<String>,
 }
 
@@ -146,6 +150,8 @@ fn rows(app: &App) -> Vec<Row> {
         Row::Corners,
         Row::Shadow,
         Row::ConfirmQuit,
+        Row::Updates,
+        Row::CheckUpdate,
         Row::Keys,
     ];
     v.extend((0..app.calendars.len()).map(Row::Calendar));
@@ -184,6 +190,8 @@ fn label(app: &App, r: Row) -> (String, String) {
         Row::Corners => ("Round corners".into(), yes(s.round_corners)),
         Row::Shadow => ("Dialog shadow".into(), yes(s.shadow)),
         Row::ConfirmQuit => ("Ask before quitting".into(), yes(s.confirm_quit)),
+        Row::Updates => ("Check for updates daily".into(), yes(s.update_check)),
+        Row::CheckUpdate => ("Check for updates now".into(), format!("this is v{}", crate::update::current())),
         Row::Keys => ("Keys".into(), "change…".into()),
         Row::Calendar(i) => {
             let cal = &app.calendars[i];
@@ -226,8 +234,16 @@ fn change(app: &mut App, ui: &mut SettingsUi, r: Row, d: i32) -> Option<Dialog> 
         Row::Corners => s.round_corners = !s.round_corners,
         Row::Shadow => s.shadow = !s.shadow,
         Row::ConfirmQuit => s.confirm_quit = !s.confirm_quit,
+        Row::Updates => {
+            s.update_check = !s.update_check;
+            s.update_asked = true;
+        }
+        Row::CheckUpdate => {
+            app.check_update(true);
+            return None;
+        }
         Row::Keys => {
-            ui.keys = Some(KeysUi { sel: 0, capture: false, note: None });
+            ui.keys = Some(KeysUi { sel: 0, capture: false, add: false, note: None });
             return None;
         }
         Row::Calendar(i) => {
@@ -357,18 +373,21 @@ fn keys_key(app: &mut App, ui: &mut KeysUi, k: KeyEvent) -> bool {
             ui.note = Some(format!("{chord} is used by “{}”. Pick another key.", crate::keys::info(other).label));
             return true;
         }
-        app.settings.keys.insert(info.id.into(), vec![chord_id(&chord)]);
+        let keys = app.keys.keys_with(info.action, chord, ui.add);
+        app.settings.keys.insert(info.id.into(), keys);
         app.apply_settings();
-        ui.note = Some(format!("{} → {chord}", info.label));
+        ui.note = Some(if ui.add { format!("{} now also uses {chord}", info.label) } else { format!("{} → {chord}", info.label) });
         return true;
     }
     match k.code {
         KeyCode::Esc => return false,
         KeyCode::Down | KeyCode::Char('j') => ui.sel = (ui.sel + 1) % ACTIONS.len(),
         KeyCode::Up | KeyCode::Char('k') => ui.sel = (ui.sel + ACTIONS.len() - 1) % ACTIONS.len(),
-        KeyCode::Enter => {
+        KeyCode::Enter | KeyCode::Char('a') => {
             ui.capture = true;
-            ui.note = Some(format!("Press the new key for “{}” (esc cancels)", info.label));
+            ui.add = k.code == KeyCode::Char('a');
+            let what = if ui.add { "another" } else { "the new" };
+            ui.note = Some(format!("Press {what} key for “{}” (esc cancels)", info.label));
         }
         KeyCode::Backspace => {
             app.settings.keys.remove(info.id);
@@ -384,7 +403,7 @@ pub fn draw_settings(f: &mut Frame, app: &App, ui: &SettingsUi) {
     let t = &app.theme;
     let h = f.area().height.saturating_sub(4).min(32);
     if let Some(keys) = &ui.keys {
-        let r = frame(f, app, 64, h, "Settings · Keys", "enter change  backspace default  esc back");
+        let r = frame(f, app, 64, h, "Settings · Keys", "enter change  a add another  backspace default  esc back");
         let rows = r.height.saturating_sub(1) as usize;
         let skip = keys.sel.saturating_sub(rows.saturating_sub(2));
         for (k, info) in ACTIONS.iter().enumerate().skip(skip).take(rows) {

@@ -65,6 +65,48 @@ pub enum Dialog {
         sel: usize,
     },
     Quit,
+    /// First start: may Calinator look for updates?
+    UpdateAsk,
+    /// A new version: what's new, install it, then restart.
+    Update {
+        rel: crate::update::Release,
+        state: UpdateState,
+    },
+}
+
+pub enum UpdateState {
+    Ready,
+    Installing,
+    /// Installed into this program file.
+    Done(std::path::PathBuf),
+    /// Calinator can't replace itself; the user runs a command.
+    Manual(crate::update::Manual),
+    Failed(String),
+}
+
+impl Dialog {
+    pub fn update(rel: crate::update::Release) -> Self {
+        let state = match crate::update::target() {
+            Ok(_) => UpdateState::Ready,
+            Err(m) => UpdateState::Manual(m),
+        };
+        Dialog::Update { rel, state }
+    }
+}
+
+/// Puts `text` on the clipboard (Wayland, then X11).
+fn copy(text: &str) -> bool {
+    use std::io::Write;
+    use std::process::{Command, Stdio};
+    for (cmd, args) in [("wl-copy", &[][..]), ("xclip", &["-selection", "clipboard"][..])] {
+        if let Ok(mut child) = Command::new(cmd).args(args).stdin(Stdio::piped()).spawn() {
+            let ok = child.stdin.take().is_some_and(|mut s| s.write_all(text.as_bytes()).is_ok());
+            if ok && child.wait().is_ok_and(|s| s.success()) {
+                return true;
+            }
+        }
+    }
+    false
 }
 
 // ---------- Event form ----------
@@ -506,6 +548,50 @@ pub fn key(app: &mut App, k: KeyEvent) {
                 Some(Dialog::Help { scroll })
             }
         }
+        Dialog::UpdateAsk => {
+            let yes = matches!(k.code, KeyCode::Char('y') | KeyCode::Enter);
+            if !yes && !(back || k.code == KeyCode::Char('n')) {
+                app.dialog = Some(Dialog::UpdateAsk);
+                return;
+            }
+            app.settings.update_asked = true;
+            app.settings.update_check = yes;
+            app.apply_settings();
+            if yes {
+                app.flash("Calinator looks for updates once a day");
+                if crate::update::take_due() {
+                    app.check_update(false);
+                }
+            } else {
+                app.flash("No update checks. Settings → Check for updates daily turns them on");
+            }
+            None
+        }
+        Dialog::Update { rel, state } => match (state, k.code) {
+            (UpdateState::Ready | UpdateState::Failed(_), KeyCode::Enter | KeyCode::Char('i')) => {
+                app.install_update(rel.clone());
+                Some(Dialog::Update { rel, state: UpdateState::Installing })
+            }
+            (UpdateState::Ready, KeyCode::Char('s')) => {
+                crate::update::skip(&rel.version);
+                app.update = None;
+                app.flash(format!("Skipped v{}. Settings → Check for updates now shows it again", rel.version));
+                None
+            }
+            (UpdateState::Done(path), KeyCode::Enter | KeyCode::Char('r')) => {
+                app.restart = Some(path);
+                app.quit = true;
+                None
+            }
+            (UpdateState::Manual(m), KeyCode::Char('c')) => {
+                app.flash(if copy(&m.cmd) { "Command copied" } else { "Could not copy: select the command with the mouse" });
+                Some(Dialog::Update { rel, state: UpdateState::Manual(m) })
+            }
+            // Installing keeps the dialog open: the result lands in it.
+            (UpdateState::Installing, _) => Some(Dialog::Update { rel, state: UpdateState::Installing }),
+            (state, _) if !back => Some(Dialog::Update { rel, state }),
+            _ => None,
+        },
         Dialog::Quit => match k.code {
             KeyCode::Char('y') | KeyCode::Enter => {
                 app.quit = true;
@@ -931,6 +1017,46 @@ pub fn draw(f: &mut Frame, app: &mut App) {
         }
         Dialog::Accounts(ui) => super::accounts::draw(f, app, ui),
         Dialog::Conflicts { sel } => super::accounts::draw_conflicts(f, app, *sel),
+        Dialog::UpdateAsk => {
+            let r = frame(f, app, 60, 7, "Updates", "y yes  n no");
+            put(f.buffer_mut(), r.x, r.y - 1, "May Calinator look for a new version once a day?", r.width, fg);
+            put(f.buffer_mut(), r.x, r.y + 1, "It asks GitHub for the version number, nothing else.", r.width, muted);
+            put(f.buffer_mut(), r.x, r.y + 2, "You decide each time whether to install.", r.width, muted);
+        }
+        Dialog::Update { rel, state } => {
+            let hints = match state {
+                UpdateState::Ready => "enter install  s skip this version  esc later",
+                UpdateState::Installing => "installing…",
+                UpdateState::Done(_) => "enter restart now  esc later",
+                UpdateState::Manual(_) => "c copy the command  esc close",
+                UpdateState::Failed(_) => "enter try again  esc close",
+            };
+            let notes: Vec<&String> = rel.notes.iter().take(14).collect();
+            let r = frame(f, app, 72, notes.len() as u16 + 8, &format!("Calinator v{} is out", rel.version), hints);
+            let buf = f.buffer_mut();
+            put(
+                buf,
+                r.x,
+                r.y - 1,
+                &format!("You have v{}. What's new:", crate::update::current()),
+                r.width,
+                accent.add_modifier(Modifier::BOLD),
+            );
+            for (k, l) in notes.iter().enumerate() {
+                put(buf, r.x, r.y + k as u16, l, r.width, fg);
+            }
+            let y = r.y + notes.len() as u16 + 1;
+            match state {
+                UpdateState::Ready => put(buf, r.x, y, "The download is checked before it replaces this program.", r.width, muted),
+                UpdateState::Installing => put(buf, r.x, y, "Downloading and checking…", r.width, accent),
+                UpdateState::Done(p) => put(buf, r.x, y, &format!("Installed in {}.", p.display()), r.width, accent),
+                UpdateState::Manual(m) => {
+                    put(buf, r.x, y, &m.why, r.width, muted);
+                    put(buf, r.x, y + 1, &m.cmd, r.width, accent)
+                }
+                UpdateState::Failed(e) => put(buf, r.x, y, &format!("⚠ {e}"), r.width, accent),
+            };
+        }
         Dialog::Quit => {
             let r = frame(f, app, 40, 5, "Quit Calinator?", "y quit  esc stay");
             put(f.buffer_mut(), r.x, r.y - 1, "Everything is saved.", r.width, muted);

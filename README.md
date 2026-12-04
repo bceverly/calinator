@@ -39,9 +39,11 @@ Then run `calinator`. Check your setup with `calinator doctor`.
 
 **Reminders with the app closed:** `calinator daemon --install` (a systemd user service).
 
+**Updates:** at the first start Calinator asks whether it may look for a new version once a day. When one is out, press `U`: it shows what's new, installs it (checksum-checked) and restarts. Or run `calinator update`. What changed in each version: [CHANGELOG.md](CHANGELOG.md).
+
 ## Keys
 
-Press `?` in the app for all keys. Change any key in Settings (`S`) → Keys.
+Press `?` in the app for all keys. Change any key in Settings (`S`) → Keys: `enter` replaces a key, `a` adds another one.
 
 | Key | Action |
 |-----|--------|
@@ -59,6 +61,7 @@ Press `?` in the app for all keys. Change any key in Settings (`S`) → Keys.
 | `/` | search events |
 | `tab` | next pane; in the left pane `space` shows / hides a calendar |
 | `T` · `S` · `?` | themes · settings · help |
+| `U` | update Calinator |
 | `@` | accounts · `s` sync now · `!` sync conflicts |
 | `q` | quit |
 
