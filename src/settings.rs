@@ -1,4 +1,8 @@
-//! User settings, saved in the store so the app, CLI and daemon agree.
+//! User settings. They live in `~/.config/calinator/config.toml` (so they can
+//! go in a dotfiles repo) and, as a copy, in the store. The app, CLI and
+//! daemon all read them the same way.
+
+use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 
@@ -83,14 +87,78 @@ impl Default for Settings {
 
 const KEY: &str = "settings";
 
+const HEADER: &str = "\
+# Calinator settings. Calinator writes this file when you change a setting in
+# the app (S), and reads it at start. Keep it in your dotfiles if you like.
+#
+# Keys: list only the actions you change, under [keys], e.g.
+#   [keys]
+#   right = [\"l\", \"right\", \"f9\"]
+# Actions and their default keys:
+";
+
+/// `$XDG_CONFIG_HOME/calinator/config.toml`; `CALINATOR_CONFIG` overrides it.
+pub fn config_path() -> PathBuf {
+    if let Some(p) = std::env::var_os("CALINATOR_CONFIG") {
+        return PathBuf::from(p);
+    }
+    let base = std::env::var_os("XDG_CONFIG_HOME")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(".config"));
+    base.join("calinator/config.toml")
+}
+
 impl Settings {
-    /// Saved settings; defaults for anything missing or unreadable.
+    /// The config file when there is one and it reads; else the copy in the
+    /// store; defaults for anything missing.
     pub fn load(store: &Store) -> Self {
-        store.meta(KEY).ok().flatten().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default()
+        match Self::from_file() {
+            Some(Ok(s)) => s,
+            _ => store.meta(KEY).ok().flatten().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default(),
+        }
     }
 
-    pub fn save(&self, store: &Store) -> crate::store::Result<()> {
-        store.set_meta(KEY, &serde_json::to_string(self).unwrap_or_default())
+    /// `None` when there is no config file.
+    pub fn from_file() -> Option<Result<Self, String>> {
+        let path = config_path();
+        let text = std::fs::read_to_string(&path).ok()?;
+        Some(Self::from_toml(&text).map_err(|e| format!("{}: {e}", path.display())))
+    }
+
+    pub fn from_toml(text: &str) -> Result<Self, String> {
+        toml::from_str(text).map_err(|e| {
+            let line = e.span().map(|s| text[..s.start.min(text.len())].lines().count().max(1));
+            match line {
+                Some(n) => format!("line {n}: {}", e.message()),
+                None => e.message().to_string(),
+            }
+        })
+    }
+
+    pub fn to_toml(&self) -> String {
+        let mut out = HEADER.to_string();
+        for a in crate::keys::ACTIONS {
+            let keys: Vec<String> = a.keys.iter().map(|k| format!("\"{k}\"")).collect();
+            out.push_str(&format!("#   {:<16} [{}]  {}\n", a.id, keys.join(", "), a.label));
+        }
+        out.push('\n');
+        out.push_str(&toml::to_string(self).unwrap_or_default());
+        out
+    }
+
+    /// Saves to the store and the config file. A config file that can't be
+    /// read is left alone, so a typo never costs the user their file.
+    pub fn save(&self, store: &Store) -> Result<(), String> {
+        store.set_meta(KEY, &serde_json::to_string(self).unwrap_or_default()).map_err(|e| e.to_string())?;
+        if let Some(Err(e)) = Self::from_file() {
+            return Err(format!("config file not saved, fix it first: {e}"));
+        }
+        let path = config_path();
+        if let Some(dir) = path.parent() {
+            std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+        }
+        let tmp = path.with_extension("toml.tmp");
+        std::fs::write(&tmp, self.to_toml()).and_then(|()| std::fs::rename(&tmp, &path)).map_err(|e| format!("{}: {e}", path.display()))
     }
 
     /// The zone times are shown in.
@@ -100,5 +168,26 @@ impl Settings {
 
     pub fn second_zone(&self) -> Option<chrono_tz::Tz> {
         self.second_timezone.parse().ok()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn config_file_round_trip_and_hand_edits() {
+        let mut s = Settings { clock_24h: true, theme: "nord".into(), ..Default::default() };
+        s.keys.insert("right".into(), vec!["l".into(), "right".into(), "f9".into()]);
+        let text = s.to_toml();
+        assert!(text.starts_with("# Calinator settings"));
+        assert_eq!(Settings::from_toml(&text).unwrap(), s);
+        // A short hand-written file: everything else stays default.
+        let mine = Settings::from_toml("clock_24h = true\n[keys]\nquit = [\"Q\"]\n").unwrap();
+        assert!(mine.clock_24h);
+        assert_eq!(mine.keys["quit"], ["Q"]);
+        assert_eq!(mine.rows_per_hour, Settings::default().rows_per_hour);
+        // Typos are reported, not silently dropped.
+        assert!(Settings::from_toml("clock_24h = maybe").is_err());
     }
 }

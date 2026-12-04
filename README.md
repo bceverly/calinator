@@ -46,6 +46,16 @@ Then run `calinator`. Check your setup with `calinator doctor`.
 
 Press `?` in the app for all keys. Change any key in Settings (`S`) → Keys: `enter` replaces a key, `a` adds another one.
 
+**Settings file:** all settings and keys are also in `~/.config/calinator/config.toml`, so you can keep them in your dotfiles. Calinator writes it when you change a setting in the app and reads it at start. The top of the file lists every action name with its default keys; under `[keys]`, list only the ones you change:
+
+```toml
+[keys]
+right = ["l", "right", "f9"]
+help = ["?", "f1"]
+```
+
+If the file has a mistake, Calinator keeps using the last good settings and tells you the line (also in `calinator doctor`).
+
 | Key | Action |
 |-----|--------|
 | `h` `l` | previous / next day |
@@ -79,6 +89,9 @@ calinator agenda --days 3
 calinator events list --from today --to fri --json
 calinator events create "dentist fri 3pm-4pm"
 calinator events delete ID --start 2026-11-02T09:30:00+04:00 --scope following
+calinator events edit ID --title "Dentist" --location "Main St 4" --when "fri 3pm-4pm"
+calinator events edit ID --start 2026-11-02T09:30:00+04:00 --scope this --when "10am"   # one instance of a series
+calinator events edit ID --calendar Work                                               # move (with its series)
 calinator search dentist
 calinator calendars
 calinator import invite.ics                    # add events from a file

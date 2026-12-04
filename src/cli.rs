@@ -21,6 +21,9 @@ Usage:
   calinator events create TEXT [--calendar NAME] [--json]
       e.g. calinator events create \"lunch with Sarah tomorrow 1pm\"
   calinator events delete ID [--start TIME] [--scope this|following|all]
+  calinator events edit ID [--title T] [--description D] [--location L]
+      [--when \"fri 3pm-4pm\"] [--calendar NAME] [--start TIME] [--scope this|following|all] [--notify]
+      e.g. calinator events edit ID --when \"tomorrow 10am\" --location \"Room 4\"
   calinator search TEXT [--json]
   calinator calendars [--json]
   calinator import FILE.ics         import events from a file
@@ -272,8 +275,10 @@ fn events_create(ctx: &mut Ctx, args: &[String]) -> Result<()> {
     Ok(())
 }
 
-fn events_delete(ctx: &mut Ctx, args: &[String]) -> Result<()> {
-    let id = words(args, &["--start", "--scope"]).into_iter().next().ok_or("which event? give its id (see events list)")?;
+/// The event an `events edit|delete` command means: the row, its series, the
+/// instance (`--start`, the `instance_start` from `events list --json`) and the scope.
+fn picked(ctx: &Ctx, args: &[String], with_value: &[&str]) -> Result<(Event, Vec<Event>, Target, Scope)> {
+    let id = words(args, with_value).into_iter().next().ok_or("which event? give its id (see events list)")?;
     let e = ctx.store.event(&id).map_err(|x| x.to_string())?.ok_or_else(|| format!("no event with id {id}"))?;
     let group = ctx.store.group(&e.uid).map_err(|x| x.to_string())?;
     let repeating = group.iter().any(|x| x.is_series());
@@ -294,10 +299,107 @@ fn events_delete(ctx: &mut Ctx, args: &[String]) -> Result<()> {
         }
         None => e.recurrence_id.or(repeating.then_some(e.start)),
     };
-    let target = Target { event_id: id, original };
+    Ok((e, group, Target { event_id: id, original }, scope))
+}
+
+fn events_delete(ctx: &mut Ctx, args: &[String]) -> Result<()> {
+    let (e, group, target, scope) = picked(ctx, args, &["--start", "--scope"])?;
     let ch = edit::delete(&group, &target, scope, ctx.zone, Utc::now());
     ctx.store.apply(&ch).map_err(|x| x.to_string())?;
     println!("Deleted “{}” ({})", e.title, scope.label().to_lowercase());
+    Ok(())
+}
+
+const EDIT_OPTS: [&str; 7] = ["--start", "--scope", "--title", "--description", "--location", "--when", "--calendar"];
+
+/// `events edit`: change fields of an event, one instance or the series.
+fn events_edit(ctx: &mut Ctx, args: &[String]) -> Result<()> {
+    let (e, group, target, scope) = picked(ctx, args, &EDIT_OPTS)?;
+    let cals = ctx.store.calendars().map_err(|x| x.to_string())?;
+    if cals.iter().any(|c| c.id == e.calendar && c.read_only) {
+        return Err(format!("“{}” is in a read-only calendar", e.title));
+    }
+    // The picked instance as it is now: its own start and end, in the event's zone.
+    let mut edited = e.clone();
+    if let Some(original) = target.original.filter(|_| e.recurrence_id.is_none()) {
+        edited.end = original + (e.end - e.start);
+        edited.start = original;
+    }
+    if !EDIT_OPTS[2..].iter().any(|o| opt(args, o).is_some()) {
+        return Err("nothing to change: give --title, --description, --location, --when or --calendar".into());
+    }
+    if let Some(t) = opt(args, "--title") {
+        edited.title = t.to_string();
+    }
+    if let Some(d) = opt(args, "--description") {
+        edited.description = d.to_string();
+    }
+    if let Some(l) = opt(args, "--location") {
+        edited.location = l.to_string();
+    }
+    if let Some(name) = opt(args, "--calendar") {
+        let cal = cals.iter().find(|c| c.name.eq_ignore_ascii_case(name) || c.id == name).ok_or_else(|| format!("no calendar “{name}”"))?;
+        if cal.read_only {
+            return Err(format!("“{}” is read-only", cal.name));
+        }
+        edited.calendar = cal.id.clone();
+    }
+    if let Some(when) = opt(args, "--when") {
+        retime(ctx, &mut edited, when)?;
+    }
+    let mut ch = edit::edit(&group, &target, &edited, scope, ctx.zone, Utc::now());
+    edit::move_group(&mut ch, &group, &edited.calendar);
+    // Never email guests by surprise: only with --notify.
+    ch.notify = flag(args, "--notify");
+    ctx.store.apply(&ch).map_err(|x| x.to_string())?;
+    let repeating = group.iter().any(|x| x.is_series());
+    let what = if repeating { format!(" ({})", scope.label().to_lowercase()) } else { String::new() };
+    if flag(args, "--json") {
+        println!("{}", json!({"id": e.id, "title": edited.title, "scope": scope.label().to_lowercase(), "notify": ch.notify}));
+    } else {
+        println!("Saved “{}”{what}", edited.title);
+        if group.iter().any(|x| x.has_guests()) && !ch.notify {
+            println!("Guests were not emailed. Add --notify to email them.");
+        }
+    }
+    Ok(())
+}
+
+/// New day and time from words like "fri 3pm", "3pm-4pm", "dec 9 all day",
+/// "tomorrow" or "for 45m". What is not said stays: the day, the length.
+fn retime(ctx: &Ctx, e: &mut Event, when: &str) -> Result<()> {
+    let now = tz::local(Utc::now(), ctx.zone);
+    let p = quickadd::parse(when, now);
+    if p.date.is_none() && p.start.is_none() && p.minutes.is_none() && !p.all_day {
+        return Err(format!("can't read the time “{when}”. Try fri 3pm, 3pm-4pm, dec 9 all day or for 45m"));
+    }
+    let day = p.date.unwrap_or(e.start.date());
+    if p.all_day {
+        let days = if e.all_day { (e.end - e.start).num_days().max(1) } else { 1 };
+        e.all_day = true;
+        e.start = day.and_hms_opt(0, 0, 0).expect("midnight");
+        e.end = e.start + Duration::days(days);
+        return Ok(());
+    }
+    let length = if e.all_day { Duration::minutes(ctx.settings.default_duration) } else { e.end - e.start };
+    let start = match p.start {
+        Some(t) => day.and_time(t),
+        None if e.all_day => return Err("give a time too, e.g. fri 3pm (the event is all-day now)".into()),
+        None => day.and_time(e.start.time()),
+    };
+    e.all_day = false;
+    e.start = start;
+    e.end = match (p.end, p.minutes) {
+        (Some(t), _) => {
+            let mut end = day.and_time(t);
+            if end <= start {
+                end += Duration::days(1);
+            }
+            end
+        }
+        (None, Some(m)) => start + Duration::minutes(m),
+        (None, None) => start + length,
+    };
     Ok(())
 }
 
@@ -405,13 +507,14 @@ pub fn import(db: &Path, args: &[String]) -> Result<String> {
 }
 
 fn events(db: &Path, args: &[String]) -> Result<()> {
-    let (sub, rest) = args.split_first().ok_or("events list, events create or events delete")?;
+    let (sub, rest) = args.split_first().ok_or("events list, create, edit or delete")?;
     let mut ctx = Ctx::open(db)?;
     match sub.as_str() {
         "list" => events_list(&ctx, rest),
         "create" | "add" => events_create(&mut ctx, rest),
+        "edit" => events_edit(&mut ctx, rest),
         "delete" => events_delete(&mut ctx, rest),
-        s => Err(format!("unknown: events {s}. Try events list, create or delete")),
+        s => Err(format!("unknown: events {s}. Try events list, create, edit or delete")),
     }
 }
 

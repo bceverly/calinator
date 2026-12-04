@@ -37,6 +37,12 @@ pub fn run(db: &Path) -> Vec<Check> {
     let events = store.events().unwrap_or_default();
     out.push(check(true, "Calendar file", format!("{} · {} calendars, {} events", db.display(), cals.len(), events.len())));
 
+    let path = crate::settings::config_path();
+    match Settings::from_file() {
+        Some(Ok(_)) => out.push(check(true, "Settings file", path.display().to_string())),
+        Some(Err(e)) => out.push(check(false, "Settings file", format!("can't be read, the last good settings are used: {e}"))),
+        None => out.push(check(true, "Settings file", format!("{} (written when the app starts)", path.display()))),
+    }
     let s = Settings::load(&store);
     let zone = s.zone();
     let src = if s.timezone.is_empty() { "from this computer" } else { "set in Settings" };

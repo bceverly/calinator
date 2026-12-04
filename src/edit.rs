@@ -239,6 +239,21 @@ fn edit_all(group: &[Event], m: &Event, original: NaiveDateTime, edited: &Event,
     ch
 }
 
+/// Moving an event to another calendar moves its whole series with it.
+pub fn move_group(ch: &mut Changes, group: &[Event], to: &str) {
+    if group.iter().all(|e| e.calendar == to) {
+        return;
+    }
+    for e in ch.upsert.iter_mut() {
+        e.calendar = to.to_string();
+    }
+    for g in group {
+        if !ch.upsert.iter().any(|u| u.id == g.id) && !ch.delete.contains(&g.id) {
+            ch.upsert.push(Event { calendar: to.to_string(), ..g.clone() });
+        }
+    }
+}
+
 /// Deletes with a scope.
 pub fn delete(group: &[Event], target: &Target, scope: Scope, user: Tz, now: DateTime<Utc>) -> Changes {
     let Some(row) = find(group, &target.event_id) else { return Changes::default() };

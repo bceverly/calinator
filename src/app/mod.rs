@@ -500,7 +500,7 @@ impl App {
                 let group = self.group_of(&t.event_id);
                 let had = group.iter().any(|x| x.has_guests());
                 let mut ch = edit::edit(&group, t, e, scope, self.zone, now);
-                move_group(&mut ch, &group, &e.calendar);
+                edit::move_group(&mut ch, &group, &e.calendar);
                 (ch, had || e.has_guests(), format!("Saved “{}”", e.title))
             }
             dialogs::Pending::Delete(t) => {
@@ -798,21 +798,6 @@ impl App {
     }
 }
 
-/// Moving an event to another calendar moves its whole series with it.
-fn move_group(ch: &mut Changes, group: &[Event], to: &str) {
-    if group.iter().all(|e| e.calendar == to) {
-        return;
-    }
-    for e in ch.upsert.iter_mut() {
-        e.calendar = to.to_string();
-    }
-    for g in group {
-        if !ch.upsert.iter().any(|u| u.id == g.id) && !ch.delete.contains(&g.id) {
-            ch.upsert.push(Event { calendar: to.to_string(), ..g.clone() });
-        }
-    }
-}
-
 /// Wall time, rounded to the minute.
 pub fn now_local(zone: Tz) -> NaiveDateTime {
     tz::local(Utc::now(), zone).with_second(0).and_then(|t| t.with_nanosecond(0)).unwrap_or_default()
@@ -828,6 +813,13 @@ pub fn run(store: Store, db: &Path, message: Option<String>) -> std::io::Result<
     } else if app.accounts.is_empty() && app.store.meta("welcomed").ok().flatten().is_none() {
         // First run: offer to add an online calendar.
         app.dialog = Some(Dialog::Accounts(accounts::AccountsUi::welcome()));
+    }
+    // Settings live in ~/.config/calinator/config.toml: say when it can't be
+    // read, and write it once for people who had settings only in the store.
+    match Settings::from_file() {
+        Some(Err(e)) => app.flash(format!("⚠ Settings file can't be read, using the last good settings: {e}")),
+        None => app.save_settings(),
+        Some(Ok(_)) => {}
     }
     // Ask once whether Calinator may look for updates; the question waits
     // while another dialog is open.

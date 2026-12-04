@@ -2,6 +2,11 @@
 
 The section for a version is its release note on GitHub, and what Calinator shows when you press `U`.
 
+## v0.1.5
+
+- **Settings file.** Settings and keys are in `~/.config/calinator/config.toml`, ready for your dotfiles. The file lists every action name and its default keys; Calinator writes it when you change a setting and reads it at start. A mistake in it is reported with its line, and the last good settings stay in use.
+- **Edit events from the command line:** `calinator events edit ID` with `--title`, `--description`, `--location`, `--when "fri 3pm-4pm"` and `--calendar`. For repeating events, `--start` picks the instance and `--scope this|following|all` says how far the change goes. Guests are only emailed with `--notify`.
+
 ## v0.1.4
 
 - **vdirsyncer folders.** Add a "Local folder" account (`@` → `a`, or `calinator accounts add vdir ~/.calendars`): Calinator reads and writes the `.ics` files that vdirsyncer keeps in sync, the way khal does. A file changed by vdirsyncer meanwhile is never overwritten; your version goes to the conflicts list.
