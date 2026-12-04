@@ -13,8 +13,8 @@ Texts for each place, in Steve's voice. One line per paragraph. Order and rules:
 |---|---|
 | Blog post | ✓ posted 2026-12-04 |
 | Newsletter (Kit) | ✓ sent 2026-12-04 |
-| r/omarchy | open |
-| r/unixporn | open |
+| r/omarchy | ✓ posted 2026-12-04: https://www.reddit.com/r/omarchy/comments/1yciq8o/ |
+| r/unixporn | ✓ posted 2026-12-04 (Material): https://www.reddit.com/r/unixporn/comments/1ycivcc/ |
 | r/CLI, r/tui | open |
 | r/rust weekly thread | open |
 | Hacker News (Show HN) | open |
@@ -61,6 +61,76 @@ If something doesn't sync or looks off on your machine, tell me. I would rather 
 
 I hope to see you next time. Steve out. Tschau!
 ```
+
+## r/unixporn
+
+Submit: https://old.reddit.com/r/unixporn/submit as a **new** post (not a crosspost). Rules read 2026-12-04: Material needs the `[OC]` tag, must do something original (rule 4), and needs a **details comment**. **No Omarchy anywhere:** many users there dislike it. Name Hyprland and the terminal instead.
+
+Image post: attach `docs/demo/calinator-demo.gif`. Flair: **Material** (under "View all flairs"). Body empty.
+
+**Title:**
+```
+[OC] Calinator – a terminal calendar with two-way Google, iCloud and CalDAV sync
+```
+
+**Details comment** (post it right after submitting):
+```
+Details:
+
+- App: Calinator, a calendar TUI I wrote in Rust (ratatui)
+- WM: Hyprland · Terminal: Ghostty · Font: JetBrains Mono · Theme in the GIF: Retro Stripes
+- Themes: 20+ built in, previewed live with T, every one passes a contrast check
+
+What it does that calcurse and khal don't:
+- Two-way sync built in: Google is one sign-in in the browser (no own API keys), plus iCloud and any CalDAV server
+- Works offline; edits wait and sync later, and a clash keeps both versions for you to pick
+- Repeating events: change this one, this and following, or all
+- Quick add in plain words ("gym every mon and wed 7am for 45m")
+- Invites with yes / maybe / no, and it asks before emailing guests
+- Reminders as desktop notifications, also with the app closed
+
+Source (MIT): https://github.com/smanookian/calinator
+
+Most of the code was written with an AI coding assistant; I designed it, reviewed it and tested it with my own calendars.
+```
+
+## r/CLI, then r/tui
+
+r/CLI rules read 2026-12-04: be kind, stay on topic (CLI), no spam, no NSFW. No flairs. r/tui: flair **AI assisted** required; max one post per week per project; crosspost from r/CLI is fine.
+
+Submit: https://old.reddit.com/r/CLI/submit. Image post with `docs/demo/calinator-demo.gif`, text below.
+
+**Title:**
+```
+Calinator: a terminal calendar in Rust with two-way Google, iCloud and CalDAV sync, plus a JSON command line
+```
+
+**Text:**
+```
+I wanted my calendar in the terminal without a browser tab, and in sync with my phone. So I wrote Calinator in Rust (ratatui).
+
+- Day, week, month and agenda views; quick add in plain words ("dentist fri 3pm")
+- Two-way sync: Google (one sign-in in the browser), iCloud, any CalDAV server
+- Works offline; edits wait and sync later; a clash keeps both versions
+- Repeating events: change this one, this and following, or all
+- Invites, reminders as desktop notifications (also with the app closed), time zones
+
+And a command line for scripts, with --json everywhere:
+calinator agenda --days 3
+calinator events create "lunch with Sarah tomorrow 1pm"
+calinator search dentist --json
+calinator --bar   (next event for Waybar)
+
+Similar programs: calcurse (great local calendar, CalDAV sync is a separate script), khal with vdirsyncer (two tools to set up, and your own Google API keys), gcalcli (Google only, no TUI). Calinator does views, sync and the command line in one program.
+
+Most of the code was written with an AI coding assistant; I designed it, reviewed it and tested it with my own calendars.
+
+Linux x86_64, MIT: https://github.com/smanookian/calinator
+
+I hope to see you next time. Steve out. Tschau!
+```
+
+r/tui: on the r/CLI post click **Crosspost** → r/tui, keep the title, flair **AI assisted**.
 
 ## Newsletter (Kit)
 
