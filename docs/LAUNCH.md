@@ -12,7 +12,7 @@ Texts for each place, in Steve's voice. One line per paragraph. Order and rules:
 | Place | Status |
 |---|---|
 | Blog post | ✓ posted 2026-12-04 |
-| Newsletter (Kit) | open: text below |
+| Newsletter (Kit) | ✓ sent 2026-12-04 |
 | r/omarchy | open |
 | r/unixporn | open |
 | r/CLI, r/tui | open |
@@ -23,6 +23,44 @@ Texts for each place, in Steve's voice. One line per paragraph. Order and rules:
 | dev.to, Medium, Substack | open |
 | LinkedIn | open (after the first week) |
 | r/commandline | open (repo is older than 30 days; written by Steve) |
+
+## r/omarchy
+
+Submit: https://old.reddit.com/r/omarchy/submit (rules read 2026-12-04: self-promotion fine for a tool made for Omarchy, flair **I Made a Thing**, one post per project).
+
+Image post: attach `docs/demo/calinator-demo.gif`, then paste the text as normal text (not the code-block button). Flair: **I Made a Thing**.
+
+**Title:**
+```
+I built a terminal calendar for Omarchy: Google, iCloud and CalDAV sync, and it follows your theme
+```
+
+**Text:**
+```
+My calendar was the one thing I still opened in a browser tab. So I built Calinator, a calendar for the terminal that syncs both ways with Google Calendar, iCloud and any CalDAV server.
+
+- "Match Omarchy" theme: switch your Omarchy theme and Calinator follows right away
+- Quick add in plain words: press a and type "lunch with Sarah tomorrow 1pm"
+- Day, week, month and agenda views; repeating events ask "this one, this and following, or all"
+- Reminders as desktop notifications, also with the app closed
+- Invites: answer yes, maybe or no; it asks before it emails your guests
+- Next event in the Omarchy bar with a countdown (a small Waybar module, in the README)
+- Works offline and never loses an edit; passwords go in your keyring
+
+One line to install, no sudo:
+curl -fsSL https://raw.githubusercontent.com/smanookian/calinator/main/install.sh | sh
+
+Then press @ and add your account. Updates come inside the app with U.
+
+Page with screenshots: https://stevinator.com/apps/calinator
+How I built it: https://stevinator.com/blog/programming/calinator-a-calendar-for-the-terminal
+
+Free, MIT. Most of the code was written with an AI coding assistant; I designed it, reviewed it and tested it on my machine with my own calendars.
+
+If something doesn't sync or looks off on your machine, tell me. I would rather hear about it than not.
+
+I hope to see you next time. Steve out. Tschau!
+```
 
 ## Newsletter (Kit)
 
