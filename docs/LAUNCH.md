@@ -50,7 +50,7 @@ Press a and type "lunch with Sarah tomorrow 1pm", and it's in your calendar and 
 
 One honest thing: before anyone could sign in with Google, Google had to check the app. That took a week, and one of their questions was whether Calinator uses AI. It doesn't.
 
-One line installs it, no sudo:
+One line installs it, no sudo. After that, U in the app gets you every update:
 [HTML code box] curl -fsSL https://raw.githubusercontent.com/smanookian/calinator/main/install.sh | sh
 
 [BUTTON: Read the post → https://stevinator.com/blog/programming/calinator-a-calendar-for-the-terminal]

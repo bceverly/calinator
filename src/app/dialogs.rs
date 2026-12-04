@@ -1025,14 +1025,26 @@ pub fn draw(f: &mut Frame, app: &mut App) {
         }
         Dialog::Update { rel, state } => {
             let hints = match state {
-                UpdateState::Ready => "enter install  s skip this version  esc later",
+                UpdateState::Ready => "enter install  s skip  esc later",
                 UpdateState::Installing => "installing…",
-                UpdateState::Done(_) => "enter restart now  esc later",
-                UpdateState::Manual(_) => "c copy the command  esc close",
+                UpdateState::Done(_) => "enter restart  esc later",
+                UpdateState::Manual(_) => "c copy  esc close",
                 UpdateState::Failed(_) => "enter try again  esc close",
             };
-            let notes: Vec<&String> = rel.notes.iter().take(14).collect();
-            let r = frame(f, app, 72, notes.len() as u16 + 8, &format!("Calinator v{} is out", rel.version), hints);
+            // Notes wrapped to the dialog; bullet lines continue indented.
+            let w = 72u16.min(f.area().width.saturating_sub(4)).saturating_sub(2) as usize;
+            let mut lines: Vec<String> = Vec::new();
+            for n in &rel.notes {
+                let (lead, text) = n.strip_prefix("• ").map_or(("", n.as_str()), |t| ("• ", t));
+                for (k, l) in super::draw::wrap(text, w.saturating_sub(lead.len()).max(10)).into_iter().enumerate() {
+                    lines.push(format!("{}{l}", if k == 0 { lead } else if lead.is_empty() { "" } else { "  " }));
+                }
+                if n.is_empty() {
+                    lines.push(String::new());
+                }
+            }
+            lines.truncate(f.area().height.saturating_sub(10) as usize);
+            let r = frame(f, app, 72, lines.len() as u16 + 6, &format!("Calinator v{} is out", rel.version), hints);
             let buf = f.buffer_mut();
             put(
                 buf,
@@ -1042,10 +1054,10 @@ pub fn draw(f: &mut Frame, app: &mut App) {
                 r.width,
                 accent.add_modifier(Modifier::BOLD),
             );
-            for (k, l) in notes.iter().enumerate() {
+            for (k, l) in lines.iter().enumerate() {
                 put(buf, r.x, r.y + k as u16, l, r.width, fg);
             }
-            let y = r.y + notes.len() as u16 + 1;
+            let y = r.y + lines.len() as u16 + 1;
             match state {
                 UpdateState::Ready => put(buf, r.x, y, "The download is checked before it replaces this program.", r.width, muted),
                 UpdateState::Installing => put(buf, r.x, y, "Downloading and checking…", r.width, accent),

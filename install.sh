@@ -60,6 +60,7 @@ if [ -f "$DESKTOP" ]; then
   sed "s|^Exec=calinator|Exec=$BIN_DIR/calinator|" "$DESKTOP" > "$APP_DIR/calinator.desktop"
   # Open .ics files and webcal: links with Calinator.
   if command -v xdg-mime >/dev/null; then
+    mkdir -p "${XDG_CONFIG_HOME:-$HOME/.config}"
     xdg-mime default calinator.desktop text/calendar x-scheme-handler/webcal x-scheme-handler/webcals || true
   fi
   command -v update-desktop-database >/dev/null && update-desktop-database "$APP_DIR" 2>/dev/null || true
