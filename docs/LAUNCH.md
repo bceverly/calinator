@@ -17,7 +17,7 @@ Texts for each place, in Steve's voice. One line per paragraph. Order and rules:
 | r/unixporn | ✓ posted 2026-12-04 (Material): https://www.reddit.com/r/unixporn/comments/1ycivcc/ |
 | r/CLI, r/tui | ✓ posted 2026-12-04: https://www.reddit.com/r/CLI/comments/1ycj20b/ · crosspost https://www.reddit.com/r/tui/comments/1ycj2f9/ (AI assisted) |
 | r/rust weekly thread | ✓ commented 2026-12-04 (week 49): https://www.reddit.com/r/rust/comments/1y90xaz/comment/19tlud2w7p6oy/ |
-| Hacker News (Show HN) | open |
+| Hacker News (Show HN) | ✗ [dead] right after posting (2026-12-04): https://news.ycombinator.com/item?id=50758157; account limited since the flagged Musinator post. Email hn@ycombinator.com |
 | X | open |
 | Omarchy Discord | open |
 | dev.to, Medium, Substack | open |
@@ -131,6 +131,20 @@ I hope to see you next time. Steve out. Tschau!
 ```
 
 r/tui: on the r/CLI post click **Crosspost** → r/tui, keep the title, flair **AI assisted**.
+
+## Omarchy Discord
+
+Invite: https://discord.gg/tXFUdasqhY. Post in **#omarchy-apps** (server "Omacom"). Attach the GIF with **+**; **shift+enter** for new lines.
+
+```
+New one for Omarchy: Calinator, a calendar for the terminal. It syncs both ways with Google Calendar, iCloud and CalDAV, follows your Omarchy theme live, and can show your next event in the bar. Quick add in plain words ("lunch with Sarah tomorrow 1pm"), reminders even with the app closed, and updates inside the app with U.
+
+https://github.com/smanookian/calinator
+
+What would you need from a terminal calendar to use it every day?
+
+I hope to see you next time. Steve out. Tschau!
+```
 
 ## Newsletter (Kit)
 
