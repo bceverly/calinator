@@ -26,7 +26,7 @@ Texts for each place, in Steve's voice. One line per paragraph. Order and rules:
 
 ## Newsletter (Kit)
 
-Start from the **Stevinator** template. Subject and preview text in their fields, body in the editor. GIF `docs/demo/calinator-demo.gif` under the second paragraph, linked to the blog post. Install line in an HTML block (dark code box, as in the Musinator newsletter). One button.
+Start from the **Stevinator** template. No AI-assistant note in the newsletter (Steve's choice, 2026-12-04). Subject and preview text in their fields, body in the editor. GIF `docs/demo/calinator-demo.gif` under the second paragraph, linked to the blog post. Install line in an HTML block (dark code box, as in the Musinator newsletter). One button.
 
 **Subject:**
 ```
@@ -56,8 +56,6 @@ One line installs it, no sudo. After that, U in the app gets you every update:
 [BUTTON: Read the post → https://stevinator.com/blog/programming/calinator-a-calendar-for-the-terminal]
 
 If you try it, tell me what looks wrong or doesn't sync on your machine: open an issue on GitHub [link: https://github.com/smanookian/calinator/issues], or leave a comment under the blog post [link: post URL].
-
-Most of the code was written with an AI coding assistant; I designed it, reviewed it and tested it on my machine.
 
 I hope to see you next time. Steve out. Tschau!
 ```
