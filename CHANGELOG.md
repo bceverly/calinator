@@ -2,6 +2,11 @@
 
 The section for a version is its release note on GitHub, and what Calinator shows when you press `U`.
 
+## v0.1.3
+
+- The update window shows all of what's new, wrapped to fit, with its keys.
+- The install script is quiet on a computer without a ~/.config folder.
+
 ## v0.1.2
 
 - **Updates inside the app.** At the first start Calinator asks whether it may look for a new version once a day. When one is out, the status bar says so: press `U` to see what's new, install it and restart. Or run `calinator update`.
