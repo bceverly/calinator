@@ -106,7 +106,8 @@ calinator events edit ID --start 2026-11-02T09:30:00+04:00 --scope this --when "
 calinator events edit ID --calendar Work                                               # move (with its series)
 calinator search dentist
 calinator calendars
-calinator import invite.ics                    # add events from a file
+calinator import invite.ics                    # add events to your default calendar
+calinator import invite.ics --calendar Work    # or to another one
 calinator import webcal://example.com/team.ics # subscribe (read-only)
 calinator doctor
 ```

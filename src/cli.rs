@@ -26,7 +26,8 @@ Usage:
       e.g. calinator events edit ID --when \"tomorrow 10am\" --location \"Room 4\"
   calinator search TEXT [--json]
   calinator calendars [--json]
-  calinator import FILE.ics         import events from a file
+  calinator import FILE.ics [--calendar NAME]
+                                    add a file's events to a calendar
   calinator import webcal://…       subscribe to a calendar link
   calinator sync [--json]           sync every account now
   calinator accounts [--json]       list accounts
@@ -494,15 +495,16 @@ pub fn bar(db: &Path) -> Result<()> {
     Ok(())
 }
 
-/// Imports a `.ics` file or subscribes to a link. Returns what happened.
+/// Imports a `.ics` file (into `--calendar NAME` or the default calendar) or
+/// subscribes to a link. Returns what happened.
 pub fn import(db: &Path, args: &[String]) -> Result<String> {
-    let what = words(args, &[]).into_iter().next().ok_or("import what? a .ics file or a webcal:// link")?;
+    let what = words(args, &["--calendar"]).into_iter().next().ok_or("import what? a .ics file or a webcal:// link")?;
     let mut ctx = Ctx::open(db)?;
     if crate::webcal::is_link(&what) {
         crate::webcal::subscribe(&mut ctx.store, &what, ctx.zone)
     } else {
         let p = what.strip_prefix("file://").unwrap_or(&what);
-        crate::webcal::import_file(&mut ctx.store, Path::new(p), ctx.zone)
+        crate::webcal::import_file(&mut ctx.store, Path::new(p), opt(args, "--calendar"), ctx.zone)
     }
 }
 

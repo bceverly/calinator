@@ -50,20 +50,38 @@ fn new_calendar(store: &Store, name: &str, account: &str, read_only: bool) -> Re
     Ok(cal)
 }
 
-/// Imports a file's events into a new calendar named after the file.
-pub fn import_file(store: &mut Store, path: &std::path::Path, zone: Tz) -> Result<String, String> {
+/// Imports a file's events into `calendar` (by name or id), else the default
+/// calendar. Importing the same file again updates its events instead of
+/// adding copies.
+pub fn import_file(store: &mut Store, path: &std::path::Path, calendar: Option<&str>, zone: Tz) -> Result<String, String> {
     let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
-    let fallback = path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_else(|| "Imported".into());
-    let name = ical::calendar_name(&text).unwrap_or(fallback);
-    let cal = new_calendar(store, &name, "local", false)?;
-    let events = ical::events(&text, &cal.id, &[], zone);
+    let cals = store.calendars().map_err(|e| e.to_string())?;
+    let cal = match calendar {
+        Some(name) => {
+            cals.iter().find(|c| c.name.eq_ignore_ascii_case(name) || c.id == name).ok_or_else(|| format!("no calendar “{name}”"))?
+        }
+        None => cals
+            .iter()
+            .find(|c| c.default && !c.read_only)
+            .or_else(|| cals.iter().find(|c| !c.read_only))
+            .ok_or("no calendar to import into")?,
+    };
+    if cal.read_only {
+        return Err(format!("“{}” is read-only", cal.name));
+    }
+    let mut events = ical::events(&text, &cal.id, &[], zone);
     if events.is_empty() {
-        let _ = store.delete_calendar(&cal.id);
         return Err("No events found in this file".into());
+    }
+    let old: Vec<Event> = store.events().map_err(|e| e.to_string())?.into_iter().filter(|e| e.calendar == cal.id).collect();
+    for e in &mut events {
+        if let Some(o) = old.iter().find(|o| o.uid == e.uid && o.recurrence_id == e.recurrence_id) {
+            e.id = o.id.clone();
+        }
     }
     let n = events.len();
     store.apply(&Changes::new(events, vec![])).map_err(|e| e.to_string())?;
-    Ok(format!("Imported {n} event{} into “{name}”", if n == 1 { "" } else { "s" }))
+    Ok(format!("Imported {n} event{} into “{}”", if n == 1 { "" } else { "s" }, cal.name))
 }
 
 /// Subscribes to a link: a read-only calendar, filled now.
@@ -100,4 +118,32 @@ pub fn refresh_all(store: &mut Store, zone: Tz) -> Vec<String> {
         }
     }
     errors
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn import_goes_to_the_default_calendar_once() {
+        let mut store = Store::open_in_memory().unwrap();
+        store.ensure_calendar().unwrap();
+        let path = std::env::temp_dir().join(format!("mutt.{}", new_id()));
+        std::fs::write(
+            &path,
+            "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:invite-1@example.com\r\nDTSTART:20261210T150000Z\r\nDTEND:20261210T160000Z\r\nSUMMARY:Review\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
+        )
+        .unwrap();
+        let zone: Tz = "UTC".parse().unwrap();
+        let first = import_file(&mut store, &path, None, zone);
+        let again = import_file(&mut store, &path, None, zone);
+        let into_missing = import_file(&mut store, &path, Some("Work"), zone);
+        std::fs::remove_file(&path).unwrap();
+        assert_eq!(first.unwrap(), "Imported 1 event into “Personal”");
+        assert!(again.is_ok());
+        assert!(into_missing.is_err());
+        assert_eq!(store.calendars().unwrap().len(), 1);
+        let events = store.events().unwrap();
+        assert_eq!((events.len(), events[0].calendar.as_str()), (1, "personal"));
+    }
 }
