@@ -107,7 +107,6 @@ pub enum Page {
     Form(Form),
     /// Checking the login on a thread.
     Checking(Form, Receiver<Result<Account, String>>),
-    GoogleLater,
     /// Google's sign-in page is open in the browser.
     GoogleWaiting {
         url: String,
@@ -232,13 +231,6 @@ pub fn key(app: &mut App, mut ui: AccountsUi, k: KeyEvent) -> Option<Dialog> {
                 Page::Pick { sel }
             }
         }
-        Page::GoogleLater => {
-            if esc || k.code == KeyCode::Enter {
-                Page::Pick { sel: 0 }
-            } else {
-                Page::GoogleLater
-            }
-        }
         Page::GoogleWaiting { url, cancel, rx, err, again } => {
             if esc {
                 cancel.store(true, Ordering::Relaxed);
@@ -330,7 +322,7 @@ fn again(a: &Account) -> Page {
 /// Opens Google's sign-in page and waits for it on a thread. `again`: the
 /// account to sign in to again (the same Google account must be picked).
 fn google_start(again: Option<Account>) -> Page {
-    let Some(app) = oauth::google_app() else { return Page::GoogleLater };
+    let app = oauth::google_app();
     let pending = match oauth::begin(&app) {
         Ok(p) => p,
         Err(e) => {
@@ -517,11 +509,6 @@ pub fn draw(f: &mut Frame, app: &App, ui: &AccountsUi) {
                 };
                 pick(f, r, r.y + i as u16, label, i == *sel);
             }
-        }
-        Page::GoogleLater => {
-            let r = frame(f, app, 64, 8, "Google", "esc back");
-            put(f.buffer_mut(), r.x, r.y, "Google sign-in is not set up in this build.", r.width, fg);
-            put(f.buffer_mut(), r.x, r.y + 1, "It needs the Calinator Google app's client ID.", r.width, muted);
         }
         Page::GoogleWaiting { url, err, .. } => {
             let r = frame(f, app, 76, 11, "Sign in with Google", "esc cancel");

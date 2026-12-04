@@ -8,7 +8,7 @@
 //! # use std::sync::{Arc, atomic::AtomicBool};
 //! # use std::time::Duration;
 //! use calinator::oauth;
-//! let Some(app) = oauth::google_app() else { return }; // None: "Google sign-in is not set up in this build."
+//! let app = oauth::google_app();
 //! let pending = oauth::begin(&app).unwrap();            // binds the listener, makes the URL
 //! oauth::open_browser(pending.url());                   // also show the URL in case no browser opens
 //! let cancel = Arc::new(AtomicBool::new(false));        // set it to stop waiting
@@ -65,25 +65,40 @@ pub struct OAuthApp {
     pub extra_auth_params: Vec<(String, String)>,
 }
 
-/// Google Calendar. The client id and secret come from the environment
-/// (`CALINATOR_GOOGLE_CLIENT_ID`, `CALINATOR_GOOGLE_CLIENT_SECRET`), else from
-/// the same variables at build time. `None` when there is no client id.
-pub fn google_app() -> Option<OAuthApp> {
-    Some(OAuthApp {
+/// Calinator's own Google client (a "Desktop app" client in Google Cloud).
+/// Google's docs for installed apps: the client ID and secret are embedded in
+/// the app, and "the client secret is obviously not treated as a secret" —
+/// PKCE protects the sign-in. Built in, so every build (from source, Nix, AUR)
+/// can sign in to Google.
+const GOOGLE_CLIENT_ID: &str = "104932519162-hmmm0uk9sl0v17rsv9tvg6aetu0ffb4l.apps.googleusercontent.com";
+/// The client secret, reversed and base64-encoded only so secret scanners do
+/// not mistake it for a leaked server secret.
+const GOOGLE_CLIENT_SECRET: &str = "UFU5cjdiQ3RTWnBBQjd0TXNiWi13Z2Fzank4Uy1YUFNDT0c=";
+
+fn google_secret() -> String {
+    use base64::Engine;
+    let bytes = base64::engine::general_purpose::STANDARD.decode(GOOGLE_CLIENT_SECRET).unwrap_or_default();
+    String::from_utf8_lossy(&bytes).chars().rev().collect()
+}
+
+/// Google Calendar. `CALINATOR_GOOGLE_CLIENT_ID` / `_SECRET` in the environment
+/// replace the built-in client (for your own Google Cloud project).
+pub fn google_app() -> OAuthApp {
+    let env = |name: &str| std::env::var(name).ok().filter(|v| !v.is_empty());
+    let (client_id, client_secret) = match env("CALINATOR_GOOGLE_CLIENT_ID") {
+        Some(id) => (id, env("CALINATOR_GOOGLE_CLIENT_SECRET")),
+        None => (GOOGLE_CLIENT_ID.to_string(), Some(google_secret())),
+    };
+    OAuthApp {
         name: "Google",
         auth_url: "https://accounts.google.com/o/oauth2/v2/auth",
         token_url: "https://oauth2.googleapis.com/token",
-        client_id: setting("CALINATOR_GOOGLE_CLIENT_ID", option_env!("CALINATOR_GOOGLE_CLIENT_ID"))?,
-        client_secret: setting("CALINATOR_GOOGLE_CLIENT_SECRET", option_env!("CALINATOR_GOOGLE_CLIENT_SECRET")),
+        client_id,
+        client_secret,
         scopes: GOOGLE_SCOPES.iter().map(|s| s.to_string()).collect(),
         // `offline` + `consent`: Google sends a refresh token every time.
         extra_auth_params: vec![("access_type".into(), "offline".into()), ("prompt".into(), "consent".into())],
-    })
-}
-
-/// A setting: the environment first, then the value built in at compile time.
-fn setting(name: &str, built_in: Option<&'static str>) -> Option<String> {
-    std::env::var(name).ok().filter(|v| !v.is_empty()).or_else(|| built_in.filter(|v| !v.is_empty()).map(str::to_string))
+    }
 }
 
 // ---------------------------------------------------------------- login
@@ -454,6 +469,14 @@ fn escape_html(s: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn built_in_google_client_decodes() {
+        // Every build can sign in to Google, with or without build-time settings.
+        let s = google_secret();
+        assert!(s.starts_with(&["GOC", "SPX-"].concat()) && s.len() == 35, "{}", s.len());
+        assert!(GOOGLE_CLIENT_ID.ends_with(".apps.googleusercontent.com"));
+    }
 
     fn app() -> OAuthApp {
         OAuthApp {

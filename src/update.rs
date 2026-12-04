@@ -121,6 +121,10 @@ pub fn target() -> Result<PathBuf, Manual> {
     let exe = std::env::current_exe()
         .and_then(|p| p.canonicalize())
         .map_err(|_| Manual { why: "Calinator can't find its own program file.".into(), cmd: INSTALL_CMD.into() })?;
+    // Nix: the program lives in the read-only store; Nix updates it.
+    if exe.starts_with("/nix/store") {
+        return Err(Manual { why: "It was installed with Nix, so Nix updates it.".into(), cmd: "nix profile upgrade calinator".into() });
+    }
     if let Some(pkg) = Command::new("pacman")
         .args(["-Qoq", &exe.to_string_lossy()])
         .output()

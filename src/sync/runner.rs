@@ -68,7 +68,7 @@ pub fn provider_for(a: &Account) -> Result<Box<dyn Provider>, String> {
             Ok(Box::new(CalDav::new(&a.url, &a.username, &password).map_err(|e| e.to_string())?))
         }
         Kind::Google => {
-            let app = oauth::google_app().ok_or("Google sign-in is not set up in this build.")?;
+            let app = oauth::google_app();
             accounts::get_secret(&a.id)?.ok_or("The Google login is missing from the keyring. Sign in again.")?;
             let email = if a.username.is_empty() { a.addresses.first().cloned().unwrap_or_default() } else { a.username.clone() };
             Ok(Box::new(Google::new(OAuthTokens::new(app, a.id.clone(), None), email)))

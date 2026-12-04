@@ -2,6 +2,11 @@
 
 The section for a version is its release note on GitHub, and what Calinator shows when you press `U`.
 
+## v0.1.6
+
+- **Nix flake** (thanks @ruiiiijiiiiang): `nix run github:smanookian/calinator`, or `nix profile install github:smanookian/calinator`. In a Nix install, `U` tells you to update with `nix profile upgrade calinator`.
+- **Google sign-in works in every build**, also when you build from source or with Nix. Calinator's Google client ID is now part of the code, as Google's guide for installed apps describes.
+
 ## v0.1.5
 
 - **Settings file.** Settings and keys are in `~/.config/calinator/config.toml`, ready for your dotfiles. The file lists every action name and its default keys; Calinator writes it when you change a setting and reads it at start. A mistake in it is reported with its line, and the last good settings stay in use.
