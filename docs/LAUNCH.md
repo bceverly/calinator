@@ -15,7 +15,7 @@ Texts for each place, in Steve's voice. One line per paragraph. Order and rules:
 | Newsletter (Kit) | ✓ sent 2026-12-04 |
 | r/omarchy | ✓ posted 2026-12-04: https://www.reddit.com/r/omarchy/comments/1yciq8o/ |
 | r/unixporn | ✓ posted 2026-12-04 (Material): https://www.reddit.com/r/unixporn/comments/1ycivcc/ |
-| r/CLI, r/tui | open |
+| r/CLI, r/tui | ✓ posted 2026-12-04: https://www.reddit.com/r/CLI/comments/1ycj20b/ · crosspost https://www.reddit.com/r/tui/comments/1ycj2f9/ (AI assisted) |
 | r/rust weekly thread | open |
 | Hacker News (Show HN) | open |
 | X | open |
