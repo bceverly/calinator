@@ -2,6 +2,10 @@
 
 The section for a version is its release note on GitHub, and what Calinator shows when you press `U`.
 
+## v0.1.7
+
+- **Security:** your CalDAV or iCloud password is now only sent to the server you added, its subdomains over https, and (for iCloud) Apple's own iCloud hosts. Before, a broken or malicious server could send Calinator to another address in a redirect or in a reply, and the password went along. Calinator now stops with a clear message instead. Found and reported privately by Bryan Everly. Thank you!
+
 ## v0.1.6
 
 - **Nix flake** (thanks @ruiiiijiiiiang): `nix run github:smanookian/calinator`, or `nix profile install github:smanookian/calinator`. In a Nix install, `U` tells you to update with `nix profile upgrade calinator`.

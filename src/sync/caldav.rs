@@ -134,6 +134,13 @@ impl CalDav {
     /// idempotent, and some servers (Radicale) answer HTTP/1.0 and close
     /// connections ureq would reuse.
     fn run(&self, method: &str, url: &str, headers: &[(&str, &str)], body: Option<&str>) -> Result<http::Response<ureq::Body>> {
+        if !trusted(&self.base_url, url) {
+            return Err(Error::Local(format!(
+                "the server sent Calinator to {}, a different server than {}. Calinator doesn't send your password there. If that is really your calendar server, add the account with that address",
+                origin(url),
+                origin(&self.base_url)
+            )));
+        }
         let mut tries = 0;
         loop {
             let mut req = http::Request::builder().method(method).uri(url).header("Authorization", self.auth());
@@ -152,7 +159,7 @@ impl CalDav {
     }
 
     /// Sends a request, following redirects with the same method and body.
-    /// Credentials only go to the same origin or over https.
+    /// Every request (redirects too) goes through [`trusted`] in `run`.
     fn send(&self, method: &str, url: &str, headers: &[(&str, &str)], body: Option<&str>) -> Result<Reply> {
         let mut url = url.to_string();
         for _ in 0..5 {
@@ -163,11 +170,8 @@ impl CalDav {
                 && status != 304
                 && let Some(location) = header("location")
             {
-                let next = resolve(&url, &location);
-                if next.starts_with("https://") || origin(&next) == origin(&url) {
-                    url = next;
-                    continue;
-                }
+                url = resolve(&url, &location);
+                continue;
             }
             let etag = header("etag");
             let body = res.body_mut().with_config().limit(MAX_BODY).read_to_string().map_err(super::http_error)?;
@@ -417,6 +421,24 @@ fn origin(url: &str) -> &str {
         Some(i) => &url[..after + i],
         None => url,
     }
+}
+
+/// Whether `url` may get the account's password: the server the user gave
+/// (`base`), the same host or a subdomain of it over https (example.com →
+/// dav.example.com), and any iCloud host for an iCloud account. A malicious
+/// or broken server can name any address in a redirect or a reply; the
+/// password must not follow it elsewhere. Reported by Bryan Everly.
+fn trusted(base: &str, url: &str) -> bool {
+    let parts = |u: &str| -> Option<(String, String, Option<u16>)> {
+        let uri: http::Uri = u.parse().ok()?;
+        Some((uri.scheme_str()?.to_ascii_lowercase(), uri.host()?.to_ascii_lowercase(), uri.port_u16()))
+    };
+    let (Some((bs, bh, bp)), Some((us, uh, up))) = (parts(base), parts(url)) else { return false };
+    if (bs == us && bh == uh && bp == up) || us != "https" {
+        return bs == us && bh == uh && bp == up;
+    }
+    let under = |h: &str, root: &str| h == root || h.ends_with(&format!(".{root}"));
+    under(&uh, &bh) || (under(&bh, "icloud.com") && under(&uh, "icloud.com"))
 }
 
 /// `href` (a URL, an absolute path or a relative path) against `base`.
@@ -716,6 +738,27 @@ mod tests {
         assert_eq!(CalDav::new("cloud.example.com/dav", "u", "p").unwrap().base_url, "https://cloud.example.com/dav");
         assert!(CalDav::new("  ", "u", "p").is_err());
         assert!(CalDav::new("ftp://x", "u", "p").is_err());
+    }
+
+    #[test]
+    fn password_only_goes_to_the_chosen_server() {
+        let base = "https://example.com/dav/";
+        assert!(trusted(base, "https://example.com/dav/cal/1.ics"));
+        assert!(trusted(base, "https://dav.example.com/x/"), "discovery may move to a subdomain");
+        assert!(!trusted(base, "https://evil.example/x/"));
+        assert!(!trusted(base, "https://example.com.evil.example/x/"));
+        assert!(!trusted(base, "https://notexample.com/x/"));
+        assert!(!trusted(base, "http://dav.example.com/x/"), "never move to plain http");
+        // A plain-http server (e.g. Radicale at home) only talks to itself.
+        let local = "http://127.0.0.1:5232/user/";
+        assert!(trusted(local, "http://127.0.0.1:5232/user/cal/"));
+        assert!(!trusted(local, "http://127.0.0.1:9999/"));
+        assert!(trusted(local, "https://127.0.0.1:5232/"), "moving the same host to https is safe");
+        // iCloud moves accounts between its own hosts.
+        assert!(trusted("https://caldav.icloud.com/", "https://p52-caldav.icloud.com/123/calendars/"));
+        assert!(!trusted("https://caldav.icloud.com/", "https://icloud.com.evil.example/"));
+        assert!(!trusted(base, "https://p52-caldav.icloud.com/"), "iCloud hosts only for iCloud accounts");
+        assert!(!trusted(base, "not a url"));
     }
 
     #[test]

@@ -550,7 +550,7 @@ pub fn key(app: &mut App, k: KeyEvent) {
         }
         Dialog::UpdateAsk => {
             let yes = matches!(k.code, KeyCode::Char('y') | KeyCode::Enter);
-            if !yes && !(back || k.code == KeyCode::Char('n')) {
+            if !(yes || back || k.code == KeyCode::Char('n')) {
                 app.dialog = Some(Dialog::UpdateAsk);
                 return;
             }

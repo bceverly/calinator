@@ -530,7 +530,7 @@ fn vevent(e: &Event, series: Option<&Event>, old: Option<(&Event, &Component)>, 
     // An edited description makes the server's HTML copy wrong.
     let stale_html = old.is_some_and(|(o, _)| o.description != e.description);
     let kept: Vec<&Prop> =
-        base.map(|c| c.props.iter().filter(|p| !modeled(p) && !(stale_html && p.name == "X-ALT-DESC")).collect()).unwrap_or_default();
+        base.map(|c| c.props.iter().filter(|p| !(modeled(p) || (stale_html && p.name == "X-ALT-DESC"))).collect()).unwrap_or_default();
     let mut line = |s: &str| fold(s, out);
     line("BEGIN:VEVENT");
     line(&format!("UID:{}", e.uid));
