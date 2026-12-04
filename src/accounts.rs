@@ -16,6 +16,8 @@ pub enum Kind {
     /// iCloud: CalDAV with an app-specific password.
     ICloud,
     Google,
+    /// A local folder kept in sync by vdirsyncer (`url` is the folder).
+    Vdir,
 }
 
 impl Kind {
@@ -24,6 +26,7 @@ impl Kind {
             Kind::CalDav => "CalDAV",
             Kind::ICloud => "iCloud",
             Kind::Google => "Google",
+            Kind::Vdir => "Local folder",
         }
     }
 }

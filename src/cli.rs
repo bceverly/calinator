@@ -29,6 +29,7 @@ Usage:
   calinator accounts [--json]       list accounts
   calinator accounts add caldav URL USER     (password on stdin)
   calinator accounts add icloud APPLE_ID     (app password on stdin)
+  calinator accounts add vdir FOLDER         (a folder vdirsyncer syncs)
   calinator accounts remove ID
   calinator --bar                   next event for the Omarchy bar / Waybar
   calinator doctor                  check that everything works
@@ -467,14 +468,38 @@ fn accounts(db: &Path, args: &[String]) -> Result<()> {
             Ok(())
         }
         Some("add") => {
-            // calinator accounts add caldav URL USER   |   accounts add icloud APPLE_ID
+            // calinator accounts add caldav URL USER | add icloud APPLE_ID | add vdir FOLDER
+            if let [kind, folder] = args.get(1..).unwrap_or_default()
+                && kind == "vdir"
+            {
+                use crate::sync::Provider;
+                let path = crate::sync::vdir::expand(folder).to_string_lossy().into_owned();
+                let n = crate::sync::vdir::Vdir::new(&path).calendars().map_err(|e| e.to_string())?.len();
+                if n == 0 {
+                    return Err("no calendar folders there. Use the \"path\" from vdirsyncer's config".into());
+                }
+                let name = format!("Folder {folder}");
+                let a = Account {
+                    id: crate::model::new_id(),
+                    kind: Kind::Vdir,
+                    name: name.clone(),
+                    url: path.clone(),
+                    username: path,
+                    ..Default::default()
+                };
+                if let Some(existing) = ctx.store.add_account(&a).map_err(|e| e.to_string())? {
+                    return Err(format!("{existing} is already added"));
+                }
+                println!("Added {name}: {n} calendar{}. Run calinator sync (or open the app).", if n == 1 { "" } else { "s" });
+                return Ok(());
+            }
             let w = words(&args[1..], &[]);
             let (kind, url, user) = match w.iter().map(String::as_str).collect::<Vec<_>>().as_slice() {
                 ["caldav", url, user] => (Kind::CalDav, url.to_string(), user.to_string()),
                 ["icloud", user] => (Kind::ICloud, ICLOUD_URL.to_string(), user.to_string()),
                 _ => {
                     return Err(
-                        "use: accounts add caldav URL USER  or  accounts add icloud APPLE_ID (the password is read from stdin)".into()
+                        "use: accounts add caldav URL USER, accounts add icloud APPLE_ID (the password is read from stdin), or accounts add vdir FOLDER".into()
                     );
                 }
             };
@@ -511,8 +536,11 @@ fn accounts(db: &Path, args: &[String]) -> Result<()> {
             let mut store = ctx.store;
             let a: Account = store.accounts().map_err(|e| e.to_string())?.into_iter().find(|a| &a.id == id).ok_or("no such account")?;
             store.delete_account(id).map_err(|e| e.to_string())?;
-            acc::delete_secret(id)?;
-            println!("Removed {} from this computer (nothing was deleted on the server).", a.name);
+            if a.kind != Kind::Vdir {
+                acc::delete_secret(id)?;
+            }
+            let place = if a.kind == Kind::Vdir { "the folder" } else { "the server" };
+            println!("Removed {} from this computer (nothing was deleted in {place}).", a.name);
             Ok(())
         }
         Some(s) => Err(format!("unknown: accounts {s}. Try list, add or remove")),

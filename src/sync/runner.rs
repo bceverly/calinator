@@ -7,6 +7,7 @@ use super::Provider;
 use super::caldav::CalDav;
 use super::engine::{Report, sync_account};
 use super::google::Google;
+use super::vdir::Vdir;
 use crate::accounts::{self, Account, Kind};
 use crate::oauth::{self, OAuthTokens};
 use crate::store::Store;
@@ -72,6 +73,8 @@ pub fn provider_for(a: &Account) -> Result<Box<dyn Provider>, String> {
             let email = if a.username.is_empty() { a.addresses.first().cloned().unwrap_or_default() } else { a.username.clone() };
             Ok(Box::new(Google::new(OAuthTokens::new(app, a.id.clone(), None), email)))
         }
+        // No secret: vdirsyncer signs in to the server, Calinator only reads the folder.
+        Kind::Vdir => Ok(Box::new(Vdir::new(&a.url))),
     }
 }
 

@@ -11,6 +11,7 @@ pub mod fake;
 pub mod google;
 pub mod runner;
 pub mod state;
+pub mod vdir;
 
 use crate::model::Event;
 
@@ -73,6 +74,8 @@ pub enum Error {
     NotFound,
     /// The delta token expired: pull again with no token.
     TokenExpired,
+    /// A local folder problem (missing folder, no permission), in plain words.
+    Local(String),
 }
 
 impl std::fmt::Display for Error {
@@ -85,6 +88,7 @@ impl std::fmt::Display for Error {
             Error::Conflict => f.write_str("changed on the server"),
             Error::NotFound => f.write_str("gone from the server"),
             Error::TokenExpired => f.write_str("sync token expired"),
+            Error::Local(m) => f.write_str(m),
         }
     }
 }

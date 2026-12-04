@@ -439,7 +439,7 @@ fn last_segment(url: &str) -> String {
 }
 
 /// A UID as a file name: unreserved characters stay, the rest is %-encoded.
-fn file_name(uid: &str) -> String {
+pub(crate) fn file_name(uid: &str) -> String {
     let mut out = String::with_capacity(uid.len());
     for b in uid.bytes() {
         if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b'~') {

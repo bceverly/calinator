@@ -1,6 +1,6 @@
-//! Accounts: list, add (Google, iCloud, CalDAV) and remove; the first-run
-//! welcome; the list of sync conflicts. Checking a login runs on a thread,
-//! so the screen never waits for the network.
+//! Accounts: list, add (Google, iCloud, CalDAV, a local vdir folder) and
+//! remove; the first-run welcome; the list of sync conflicts. Checking a login
+//! runs on a thread, so the screen never waits for the network.
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -21,13 +21,14 @@ use crate::model::new_id;
 use crate::oauth;
 use crate::sync::Provider;
 use crate::sync::caldav::CalDav;
+use crate::sync::vdir::{self, Vdir};
 
-/// Kinds offered when adding, in order.
-const KINDS: [Kind; 3] = [Kind::Google, Kind::ICloud, Kind::CalDav];
+/// Kinds offered when adding, in order. The welcome page offers the first three.
+const KINDS: [Kind; 4] = [Kind::Google, Kind::ICloud, Kind::CalDav, Kind::Vdir];
 
 pub struct Form {
     kind: Kind,
-    /// CalDAV: address, user, password. iCloud: Apple ID, password.
+    /// CalDAV: address, user, password. iCloud: Apple ID, password. Folder: path.
     inputs: Vec<Input>,
     sel: usize,
     err: Option<String>,
@@ -37,19 +38,24 @@ pub struct Form {
 
 impl Form {
     fn new(kind: Kind) -> Self {
-        let n = if kind == Kind::CalDav { 3 } else { 2 };
+        let n = match kind {
+            Kind::CalDav => 3,
+            Kind::Vdir => 1,
+            _ => 2,
+        };
         Form { kind, inputs: vec![Input::default(); n], sel: 0, err: None, again: None }
     }
 
     fn labels(&self) -> &'static [&'static str] {
         match self.kind {
             Kind::CalDav => &["Server address", "User name", "Password"],
+            Kind::Vdir => &["Folder"],
             _ => &["Apple ID (email)", "App password"],
         }
     }
 
     fn is_password(&self, i: usize) -> bool {
-        i + 1 == self.inputs.len()
+        self.kind != Kind::Vdir && i + 1 == self.inputs.len()
     }
 
     /// (url, user, password, shown name).
@@ -63,6 +69,14 @@ impl Form {
                 }
                 let host = url.split("://").nth(1).and_then(|r| r.split(['/', ':']).next()).unwrap_or("CalDAV").to_string();
                 Ok((url, v[1].clone(), v[2].clone(), host))
+            }
+            Kind::Vdir => {
+                if v[0].is_empty() {
+                    return Err("Enter the folder vdirsyncer syncs your calendars into".into());
+                }
+                let path = vdir::expand(&v[0]).to_string_lossy().into_owned();
+                // The path doubles as the user name, so the same folder is not added twice.
+                Ok((path.clone(), path, String::new(), format!("Folder {}", v[0])))
             }
             _ => {
                 if !v[0].contains('@') {
@@ -123,6 +137,16 @@ impl AccountsUi {
 /// Connects, lists calendars and saves the password in the keyring. Runs on a
 /// thread. `again`: an existing account getting a new password.
 fn check(kind: Kind, url: String, user: String, password: String, name: String, again: Option<Account>) -> Result<Account, String> {
+    if kind == Kind::Vdir {
+        let cals = Vdir::new(&url).calendars().map_err(|e| e.to_string())?;
+        if cals.is_empty() {
+            return Err("No calendar folders there. Use the folder from the \"path\" line in vdirsyncer's config".into());
+        }
+        return Ok(match again {
+            Some(a) => Account { error: None, url, username: user, name, ..a },
+            None => Account { id: new_id(), kind, name, url, username: user, ..Default::default() },
+        });
+    }
     let mut p = CalDav::new(&url, &user, &password).map_err(|e| e.to_string())?;
     let cals = p.calendars().map_err(|e| e.to_string())?;
     if cals.is_empty() {
@@ -287,7 +311,9 @@ fn again(a: &Account) -> Page {
         Kind::Google => google_start(Some(a.clone())),
         k => {
             let mut f = Form::new(k);
-            if k == Kind::CalDav {
+            if k == Kind::Vdir {
+                f.inputs[0] = Input::new(&a.url);
+            } else if k == Kind::CalDav {
                 f.inputs[0] = Input::new(&a.url);
                 f.inputs[1] = Input::new(&a.username);
                 f.sel = 2;
@@ -487,6 +513,7 @@ pub fn draw(f: &mut Frame, app: &App, ui: &AccountsUi) {
                     Kind::Google => "Google",
                     Kind::ICloud => "iCloud",
                     Kind::CalDav => "Other (CalDAV: Fastmail, Nextcloud, Radicale…)",
+                    Kind::Vdir => "Local folder (vdirsyncer, as khal uses it)",
                 };
                 pick(f, r, r.y + i as u16, label, i == *sel);
             }
@@ -519,6 +546,7 @@ pub fn draw(f: &mut Frame, app: &App, ui: &AccountsUi) {
         Page::Form(form) | Page::Checking(form, _) => {
             let checking = matches!(ui.page, Page::Checking(..));
             let icloud = form.kind == Kind::ICloud;
+            let folder = form.kind == Kind::Vdir;
             let guide: &[&str] = if icloud {
                 &[
                     "iCloud needs an app-specific password (not your Apple password):",
@@ -526,11 +554,23 @@ pub fn draw(f: &mut Frame, app: &App, ui: &AccountsUi) {
                     "2. Sign-In and Security → App-Specific Passwords → +.",
                     "3. Name it Calinator, then copy the password here.",
                 ]
+            } else if folder {
+                &[
+                    "The folder vdirsyncer keeps in sync (the \"path\" in its config),",
+                    "e.g. ~/.calendars. Each subfolder is a calendar. Calinator reads and",
+                    "writes the .ics files there; vdirsyncer syncs them with the server.",
+                ]
             } else {
                 &["The address of your CalDAV server, e.g. caldav.fastmail.com", "or https://cloud.example.com/remote.php/dav"]
             };
             let h = guide.len() as u16 + form.inputs.len() as u16 + 8;
-            let title = if icloud { "Add iCloud" } else { "Add a CalDAV account" };
+            let title = if icloud {
+                "Add iCloud"
+            } else if folder {
+                "Add a local folder (vdir)"
+            } else {
+                "Add a CalDAV account"
+            };
             let r = frame(f, app, 72, h, title, "enter add  tab next  esc back");
             for (i, l) in guide.iter().enumerate() {
                 put(f.buffer_mut(), r.x, r.y + i as u16, l, r.width, if i == 0 { fg } else { muted });
@@ -549,7 +589,8 @@ pub fn draw(f: &mut Frame, app: &App, ui: &AccountsUi) {
             }
             let note_y = y0 + form.inputs.len() as u16 + 1;
             if checking {
-                put(f.buffer_mut(), r.x, note_y, "Checking… (the password goes to the system keyring)", r.width, accent);
+                let note = if folder { "Checking the folder…" } else { "Checking… (the password goes to the system keyring)" };
+                put(f.buffer_mut(), r.x, note_y, note, r.width, accent);
             } else if let Some(e) = &form.err {
                 put(
                     f.buffer_mut(),
@@ -560,7 +601,12 @@ pub fn draw(f: &mut Frame, app: &App, ui: &AccountsUi) {
                     Style::default().fg(c(musinator_themes::legible(t.error, t.dialog_bg, 4.5))).bg(c(t.dialog_bg)),
                 );
             } else {
-                put(f.buffer_mut(), r.x, note_y, "The password is kept in the system keyring, not in Calinator's files.", r.width, muted);
+                let note = if folder {
+                    "No password here: vdirsyncer signs in to the server."
+                } else {
+                    "The password is kept in the system keyring, not in Calinator's files."
+                };
+                put(f.buffer_mut(), r.x, note_y, note, r.width, muted);
             }
         }
     }

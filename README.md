@@ -18,6 +18,7 @@ A modern calendar for the terminal. Made for [Omarchy](https://omarchy.org), wor
 - **.ics files and webcal links:** import a file, or subscribe to a link (refreshed every hour).
 
 - **Two-way sync** with Google, iCloud and any CalDAV server (Fastmail, Nextcloud, Radicale). Works offline; nothing is lost when both sides change.
+- **Or a local folder kept by vdirsyncer** (the vdir format khal uses): Calinator reads and writes the `.ics` files, vdirsyncer syncs them.
 
 ## Install
 
@@ -102,6 +103,16 @@ calinator accounts                                   # list accounts and their s
 echo "$PASSWORD" | calinator accounts add caldav https://caldav.fastmail.com you@fastmail.com
 calinator sync                                       # sync now
 ```
+
+## vdirsyncer (khal users)
+
+If vdirsyncer already syncs your calendars into a folder, Calinator can use that folder instead of signing in itself. Press `@` → `a` → **Local folder**, and enter the `path` from vdirsyncer's config (e.g. `~/.calendars`). Or:
+
+```bash
+calinator accounts add vdir ~/.calendars
+```
+
+Each subfolder is a calendar (its `displayname` and `color` files are used). Calinator writes changes back as `.ics` files; run `vdirsyncer sync` (or its timer) to send them to the server. A file vdirsyncer changed meanwhile is never overwritten: Calinator keeps your version in the conflicts list (`!`).
 
 ## Omarchy bar / Waybar
 

@@ -2,6 +2,10 @@
 
 The section for a version is its release note on GitHub, and what Calinator shows when you press `U`.
 
+## v0.1.4
+
+- **vdirsyncer folders.** Add a "Local folder" account (`@` → `a`, or `calinator accounts add vdir ~/.calendars`): Calinator reads and writes the `.ics` files that vdirsyncer keeps in sync, the way khal does. A file changed by vdirsyncer meanwhile is never overwritten; your version goes to the conflicts list.
+
 ## v0.1.3
 
 - The update window shows all of what's new, wrapped to fit, with its keys.
