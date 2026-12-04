@@ -2,7 +2,7 @@
 
 A modern calendar for the terminal. Made for [Omarchy](https://omarchy.org), works on any Linux desktop.
 
-![Calinator: quick add, views and live themes](docs/screenshots/demo.gif)
+![Calinator: quick add, views and live themes](docs/demo/calinator-demo.gif)
 ![Week view, Catppuccin Mocha](docs/screenshots/week-catppuccin.png)
 ![Month view, Match Omarchy](docs/screenshots/month-omarchy.png)
 
@@ -33,7 +33,7 @@ curl -fsSL https://raw.githubusercontent.com/smanookian/calinator/main/install.s
 git clone https://github.com/smanookian/calinator && cd calinator && ./install.sh
 ```
 
-**Arch (AUR):** `yay -S calinator-bin`
+**Arch (AUR):** planned.
 
 Then run `calinator`. Check your setup with `calinator doctor`.
 

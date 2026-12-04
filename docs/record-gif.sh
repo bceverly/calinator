@@ -1,5 +1,5 @@
 #!/bin/bash
-# Records the short demo for the website (docs/screenshots/demo.gif) with
+# Records the short demo for the website (docs/demo/calinator-demo.gif) with
 # sample events, on an empty workspace. Needs no account and no input.
 # Prepare the sample data first:
 #   XDG_DATA_HOME=/tmp/gif-demo cargo run --release --example demo
@@ -9,7 +9,7 @@ DATA=/tmp/gif-demo
 WS=9
 X=200 Y=120 W=1520 H=800       # recorded area (logical pixels), ~1.9:1 like Musinator's
 OUT_MP4=/tmp/calinator-gif.mp4
-OUT_GIF="$(cd "$(dirname "$0")" && pwd)/screenshots/demo.gif"
+OUT_GIF="$(cd "$(dirname "$0")" && pwd)/demo/calinator-demo.gif"
 
 hl() { hyprctl dispatch "$1" >/dev/null || echo "window command failed: $1"; }
 keys() { tmux send-keys -t gif "$@"; sleep "${PAUSE:-0.5}"; }
