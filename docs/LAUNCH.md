@@ -19,7 +19,7 @@ Texts for each place, in Steve's voice. One line per paragraph. Order and rules:
 | r/rust weekly thread | ✓ commented 2026-12-04 (week 49): https://www.reddit.com/r/rust/comments/1y90xaz/comment/19tlud2w7p6oy/ |
 | Hacker News (Show HN) | ✗ [dead] right after posting (2026-12-04): https://news.ycombinator.com/item?id=50758157; account limited since the flagged Musinator post. Emailed hn@ycombinator.com 2026-12-04 asking for a review |
 | X | open (account blocked as automated) |
-| Bluesky | open: thread below |
+| Bluesky | ✓ posted 2026-12-04 (4-post thread with video): https://bsky.app/profile/stevinator.com |
 | Omarchy Discord | ✓ posted 2026-12-04 in #omarchy-apps |
 | dev.to, Medium, Substack | dev.to ✓ https://dev.to/smanookian/calinator-your-calendar-in-the-terminal-synced-pih · Medium ✓ https://medium.com/@smanookian/calinator-your-calendar-in-the-terminal-synced-stevinator-fc291fb81a51 · Substack ✓ https://smanookian.substack.com/p/calinator-my-calendar-moved-into |
 | LinkedIn | open (after the first week) |
