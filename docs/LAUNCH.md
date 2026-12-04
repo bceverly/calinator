@@ -22,7 +22,7 @@ Texts for each place, in Steve's voice. One line per paragraph. Order and rules:
 | Bluesky | ✓ posted 2026-12-04 (4-post thread with video): https://bsky.app/profile/stevinator.com |
 | Omarchy Discord | ✓ posted 2026-12-04 in #omarchy-apps |
 | dev.to, Medium, Substack | dev.to ✓ https://dev.to/smanookian/calinator-your-calendar-in-the-terminal-synced-pih · Medium ✓ https://medium.com/@smanookian/calinator-your-calendar-in-the-terminal-synced-stevinator-fc291fb81a51 · Substack ✓ https://smanookian.substack.com/p/calinator-my-calendar-moved-into |
-| LinkedIn | open (after the first week) |
+| LinkedIn | planned Fri 2026-12-11 (reminder in Todonator): story about the first week |
 | r/commandline | planned Mon 2026-12-07 (reminder in Todonator); written by Steve |
 
 ## r/omarchy
