@@ -1037,7 +1037,16 @@ pub fn draw(f: &mut Frame, app: &mut App) {
             for n in &rel.notes {
                 let (lead, text) = n.strip_prefix("• ").map_or(("", n.as_str()), |t| ("• ", t));
                 for (k, l) in super::draw::wrap(text, w.saturating_sub(lead.len()).max(10)).into_iter().enumerate() {
-                    lines.push(format!("{}{l}", if k == 0 { lead } else if lead.is_empty() { "" } else { "  " }));
+                    lines.push(format!(
+                        "{}{l}",
+                        if k == 0 {
+                            lead
+                        } else if lead.is_empty() {
+                            ""
+                        } else {
+                            "  "
+                        }
+                    ));
                 }
                 if n.is_empty() {
                     lines.push(String::new());
