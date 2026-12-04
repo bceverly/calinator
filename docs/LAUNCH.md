@@ -20,7 +20,7 @@ Texts for each place, in Steve's voice. One line per paragraph. Order and rules:
 | Hacker News (Show HN) | ✗ [dead] right after posting (2026-12-04): https://news.ycombinator.com/item?id=50758157; account limited since the flagged Musinator post. Email hn@ycombinator.com |
 | X | open |
 | Omarchy Discord | open |
-| dev.to, Medium, Substack | dev.to: text in docs/crosspost-devto.md |
+| dev.to, Medium, Substack | dev.to ✓ https://dev.to/smanookian/calinator-your-calendar-in-the-terminal-synced-pih · Medium, Substack open |
 | LinkedIn | open (after the first week) |
 | r/commandline | open (repo is older than 30 days; written by Steve) |
 
