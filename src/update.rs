@@ -349,10 +349,11 @@ mod tests {
 
     #[test]
     fn damaged_download_is_refused() {
-        let data = b"calinator";
-        let good: String = Sha256::digest(data).iter().map(|b| format!("{b:02x}")).collect();
-        assert!(checksum_ok(data, &good));
-        assert!(!checksum_ok(b"calinatoR", &good));
+        // The published SHA-256 of "abc" (FIPS 180-2), not one computed here.
+        let data = b"abc";
+        let good = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+        assert!(checksum_ok(data, good));
+        assert!(!checksum_ok(b"abd", good));
         assert!(!checksum_ok(data, ""));
     }
 }
