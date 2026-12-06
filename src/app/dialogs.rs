@@ -304,6 +304,26 @@ impl Form {
     }
 }
 
+/// The open event form's title and notes, as the text for `$EDITOR`.
+pub fn editor_text(d: &Dialog) -> Option<String> {
+    match d {
+        Dialog::Form(form) => Some(super::editor::join(form.text(Field::Title), form.text(Field::Notes))),
+        _ => None,
+    }
+}
+
+/// Puts what the editor saved back into the open event form.
+pub fn from_editor(d: &mut Dialog, text: &str) {
+    if let Dialog::Form(form) = d {
+        let (title, notes) = super::editor::split(text);
+        for (f, value) in [(Field::Title, title), (Field::Notes, notes)] {
+            let i = FIELDS.iter().position(|(x, _)| *x == f).expect("field");
+            form.inputs[i] = Input::new(&value);
+        }
+        form.err = None;
+    }
+}
+
 fn form_key(app: &mut App, mut form: Box<Form>, k: KeyEvent) -> Option<Dialog> {
     let ctrl = k.modifiers.contains(KeyModifiers::CONTROL);
     let step = |form: &mut Form, d: i32| {
@@ -321,6 +341,7 @@ fn form_key(app: &mut App, mut form: Box<Form>, k: KeyEvent) -> Option<Dialog> {
         KeyCode::Esc => return None,
         KeyCode::Tab | KeyCode::Down => step(&mut form, 1),
         KeyCode::BackTab | KeyCode::Up => step(&mut form, -1),
+        KeyCode::Char('o') if ctrl => app.open_editor = true,
         KeyCode::Enter => {
             return match form.to_event(app) {
                 Ok(e) => {
@@ -819,7 +840,7 @@ pub fn draw(f: &mut Frame, app: &mut App) {
         Dialog::Form(form) => {
             let title = if form.target.is_some() { "Edit event" } else { "New event" };
             let rows = FIELDS.iter().filter(|(fl, _)| !form.hidden(*fl)).count() as u16;
-            let r = frame(f, app, 76, rows + 6, title, "enter save  tab next  esc cancel");
+            let r = frame(f, app, 76, rows + 6, title, "enter save  tab next  ctrl+o editor  esc cancel");
             let label_w = 12;
             let mut y = r.y;
             for (i, (fl, name)) in FIELDS.iter().enumerate() {

@@ -68,6 +68,8 @@ help = ["?", "f1"]
 
 If the file has a mistake, Calinator keeps using the last good settings and tells you the line (also in `calinator doctor`).
 
+**Transparent background:** Settings → Transparent background (or `transparent = true` in the file) leaves the theme's background out, so your terminal's own background, transparency or blur shows through. Dialogs stay solid.
+
 | Key | Action |
 |-----|--------|
 | `h` `l` | previous / next day |
@@ -79,6 +81,7 @@ If the file has a mistake, Calinator keeps using the last good settings and tell
 | `G` | go to a date |
 | `a` | quick add · `A` full form |
 | `enter` | open event · `e` edit · `x` delete |
+| `ctrl+o` | in the event form: edit the title and notes in your `$EDITOR` |
 | `J` | join the video call |
 | `i` | invites: `y` yes, `m` maybe, `n` no |
 | `/` | search events |
@@ -109,6 +112,7 @@ calinator calendars
 calinator import invite.ics                    # add events to your default calendar
 calinator import invite.ics --calendar Work    # or to another one
 calinator import webcal://example.com/team.ics # subscribe (read-only)
+calinator accounts --json                      # last sync, changes waiting to sync, conflicts
 calinator doctor
 ```
 

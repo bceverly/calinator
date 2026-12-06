@@ -199,7 +199,17 @@ pub fn draw(f: &mut Frame, app: &mut App) {
         details_pane(f, app, Rect { x: mid_x + mid_w + 1, width: details_w, ..main });
     }
     status_bar(f, app, status);
+    if app.settings.transparent {
+        see_through(f.buffer_mut(), c(t.bg));
+    }
     super::dialogs::draw(f, app);
+}
+
+/// Cells painted in the theme's background get the terminal's own instead.
+fn see_through(buf: &mut Buffer, bg: Color) {
+    for cell in buf.content.iter_mut().filter(|cell| cell.bg == bg) {
+        cell.set_bg(Color::Reset);
+    }
 }
 
 // ---------- Left pane ----------

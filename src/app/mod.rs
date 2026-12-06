@@ -3,6 +3,7 @@
 mod accounts;
 mod dialogs;
 mod draw;
+mod editor;
 pub mod input;
 mod prefs;
 pub mod theme;
@@ -120,6 +121,8 @@ pub struct App {
     updates: (Sender<UpdateMsg>, Receiver<UpdateMsg>),
     /// After quitting, start this program (the updated Calinator).
     pub restart: Option<std::path::PathBuf>,
+    /// The event form asked for `$EDITOR` (opened by the run loop).
+    pub open_editor: bool,
 }
 
 enum UpdateMsg {
@@ -166,6 +169,7 @@ impl App {
             update: None,
             updates: channel(),
             restart: None,
+            open_editor: false,
             settings,
             store,
         };
@@ -853,6 +857,9 @@ pub fn run(store: Store, db: &Path, message: Option<String>) -> std::io::Result<
                     _ => {}
                 }
             }
+            if std::mem::take(&mut app.open_editor) {
+                run_editor(&mut app, &mut terminal);
+            }
         }
         Ok(())
     })();
@@ -866,4 +873,24 @@ pub fn run(store: Store, db: &Path, message: Option<String>) -> std::io::Result<
         eprintln!("calinator: can't start the new version ({e}). Run calinator again.");
     }
     result
+}
+
+/// Hands the terminal to `$EDITOR` for the open form's title and notes, then
+/// takes it back.
+fn run_editor(app: &mut App, terminal: &mut ratatui::DefaultTerminal) {
+    let Some(text) = app.dialog.as_ref().and_then(dialogs::editor_text) else { return };
+    let _ = crossterm::execute!(std::io::stdout(), crossterm::event::DisableMouseCapture);
+    ratatui::restore();
+    let result = editor::edit(&text);
+    let _ = crossterm::terminal::enable_raw_mode();
+    let _ = crossterm::execute!(std::io::stdout(), crossterm::terminal::EnterAlternateScreen, crossterm::event::EnableMouseCapture);
+    let _ = terminal.clear();
+    match result {
+        Ok(saved) => {
+            if let Some(d) = app.dialog.as_mut() {
+                dialogs::from_editor(d, &saved);
+            }
+        }
+        Err(e) => app.flash(format!("⚠ {e}")),
+    }
 }

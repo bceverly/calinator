@@ -2,6 +2,14 @@
 
 The section for a version is its release note on GitHub, and what Calinator shows when you press `U`.
 
+## v0.1.9
+
+- **Transparent background:** Settings → Transparent background (or `transparent = true` in config.toml) lets your terminal's background, transparency and blur show through. Dialogs stay solid.
+- **Edit in your editor:** in the event form, `ctrl+o` opens the title and notes in `$VISUAL` / `$EDITOR` (title on the first line, notes below a blank line).
+- **Sync status for scripts:** `calinator accounts --json` now also has `pending` (changes waiting to go up) and `conflicts` per account, next to `last_sync`. The plain `calinator accounts` list shows them too.
+- **Security hardening** (suggested by Bryan Everly): a CalDAV server given by IP address no longer trusts "subdomains" of that address, plus tests that a login never goes to user@host tricks and still follows a move on the same server.
+- SQLite 3.54.1 (RUSTSEC-2026-0459, thanks Bryan Everly), and a weekly dependency audit in CI.
+
 ## v0.1.8
 
 - **Importing a .ics file adds its events to your default calendar** (or `--calendar NAME`), so they sync to your account. Before, each import made a new local calendar named after the file. Importing the same invite again updates it instead of adding a copy. Handy for mail clients: in neomutt, add `text/calendar; calinator import %s` to your mailcap.

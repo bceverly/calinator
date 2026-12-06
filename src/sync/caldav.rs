@@ -438,7 +438,10 @@ fn trusted(base: &str, url: &str) -> bool {
         return bs == us && bh == uh && bp == up;
     }
     let under = |h: &str, root: &str| h == root || h.ends_with(&format!(".{root}"));
-    under(&uh, &bh) || (under(&bh, "icloud.com") && under(&uh, "icloud.com"))
+    // Subdomains mean nothing for an IP address; the same address over https
+    // is still fine.
+    let ip = bh.starts_with('[') || bh.parse::<std::net::IpAddr>().is_ok();
+    uh == bh || (!ip && under(&uh, &bh)) || (under(&bh, "icloud.com") && under(&uh, "icloud.com"))
 }
 
 /// `href` (a URL, an absolute path or a relative path) against `base`.
@@ -749,6 +752,9 @@ mod tests {
         assert!(!trusted(base, "https://example.com.evil.example/x/"));
         assert!(!trusted(base, "https://notexample.com/x/"));
         assert!(!trusted(base, "http://dav.example.com/x/"), "never move to plain http");
+        assert!(!trusted(base, "https://example.com@evil.example/x/"), "user info is not the host");
+        assert!(!trusted("https://10.0.0.5/dav/", "https://1.10.0.0.5/x/"), "no subdomains of an IP address");
+        assert!(trusted("https://10.0.0.5/dav/", "https://10.0.0.5/other/"));
         // A plain-http server (e.g. Radicale at home) only talks to itself.
         let local = "http://127.0.0.1:5232/user/";
         assert!(trusted(local, "http://127.0.0.1:5232/user/cal/"));

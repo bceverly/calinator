@@ -556,10 +556,22 @@ fn accounts(db: &Path, args: &[String]) -> Result<()> {
     match args.first().map(String::as_str) {
         None | Some("list") | Some("--json") => {
             let list = ctx.store.accounts().map_err(|e| e.to_string())?;
+            // Changes waiting to go up, and conflicts kept, per account.
+            let cals = ctx.store.calendars().map_err(|e| e.to_string())?;
+            let owner = |cal: &str| cals.iter().find(|c| c.id == cal).map(|c| c.account.clone()).unwrap_or_default();
+            let pending = ctx.store.pending().map_err(|e| e.to_string())?;
+            let conflicts = ctx.store.conflicts().map_err(|e| e.to_string())?;
+            let counts = |id: &str| {
+                let waiting: i64 = pending.iter().filter(|(c, _)| owner(c) == id).map(|(_, n)| n).sum();
+                (waiting, conflicts.iter().filter(|c| owner(&c.calendar) == id).count())
+            };
             if flag(args, "--json") {
                 let v: Vec<Value> = list
                     .iter()
-                    .map(|a| json!({"id": a.id, "kind": a.kind.label(), "name": a.name, "url": a.url, "user": a.username, "last_sync": a.last_sync, "error": a.error}))
+                    .map(|a| {
+                        let (waiting, kept) = counts(&a.id);
+                        json!({"id": a.id, "kind": a.kind.label(), "name": a.name, "url": a.url, "user": a.username, "last_sync": a.last_sync, "error": a.error, "pending": waiting, "conflicts": kept})
+                    })
                     .collect();
                 println!("{}", serde_json::to_string_pretty(&v).unwrap_or_default());
             } else if list.is_empty() {
@@ -567,7 +579,15 @@ fn accounts(db: &Path, args: &[String]) -> Result<()> {
             } else {
                 for a in list {
                     let state = a.error.clone().map(|e| format!("⚠ {e}")).unwrap_or_else(|| "●".into());
-                    println!("{state} {} ({}) [{}]", a.name, a.kind.label(), a.id);
+                    let (waiting, kept) = counts(&a.id);
+                    let mut extra = String::new();
+                    if waiting > 0 {
+                        extra += &format!(" · {waiting} waiting to sync");
+                    }
+                    if kept > 0 {
+                        extra += &format!(" · {kept} conflict{}", if kept == 1 { "" } else { "s" });
+                    }
+                    println!("{state} {} ({}) [{}]{extra}", a.name, a.kind.label(), a.id);
                 }
             }
             Ok(())

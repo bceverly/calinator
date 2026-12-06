@@ -15,6 +15,9 @@ pub struct Settings {
     pub theme: String,
     /// Round pane corners (else square).
     pub round_corners: bool,
+    /// Leave the theme's background out, so the terminal's own background
+    /// (and its transparency or blur) shows through. Dialogs stay solid.
+    pub transparent: bool,
     /// Soft shadow under dialogs.
     pub shadow: bool,
     /// View on start: last (the one open when Calinator closed), day, week,
@@ -63,6 +66,7 @@ impl Default for Settings {
                 musinator_themes::DEFAULT_ID.into()
             },
             round_corners: true,
+            transparent: false,
             shadow: true,
             start_view: "last".into(),
             week_starts_monday: true,

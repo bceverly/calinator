@@ -74,3 +74,34 @@ fn an_address_in_a_reply_pointing_elsewhere_gets_no_password() {
     assert!(err.contains("doesn't send your password"), "{err}");
     assert!(other_rx.recv_timeout(Duration::from_millis(500)).is_err(), "a request reached the other server");
 }
+
+#[test]
+fn a_redirect_on_the_same_server_keeps_the_login() {
+    // /dav/ moved to /moved/ on the same server: the login must follow it.
+    let l = TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://127.0.0.1:{}/dav/", l.local_addr().unwrap().port());
+    let (tx, rx) = mpsc::channel();
+    std::thread::spawn(move || {
+        for s in l.incoming() {
+            let Ok(mut s) = s else { break };
+            let _ = s.set_read_timeout(Some(Duration::from_millis(500)));
+            let mut buf = [0u8; 8192];
+            let n = s.read(&mut buf).unwrap_or(0);
+            let req = String::from_utf8_lossy(&buf[..n]).into_owned();
+            let reply = if req.contains(" /dav/ ") {
+                "HTTP/1.1 301 Moved\r\nLocation: /moved/\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+            } else {
+                "HTTP/1.1 207 Multi-Status\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+            };
+            let _ = tx.send(req);
+            let _ = s.write_all(reply.as_bytes());
+        }
+    });
+
+    let mut dav = CalDav::new(&url, "steve", "app-password").unwrap();
+    let _ = dav.calendars();
+    let moved = std::iter::from_fn(|| rx.recv_timeout(Duration::from_secs(2)).ok())
+        .find(|r| r.contains(" /moved/ "))
+        .expect("the redirect was followed");
+    assert!(moved.to_lowercase().contains("authorization: basic"), "the login did not follow the redirect");
+}
