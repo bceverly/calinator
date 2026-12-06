@@ -156,6 +156,11 @@ fn rows(app: &App) -> Vec<Row> {
         Row::CheckUpdate,
         Row::Keys,
     ];
+    // The Omarchy bar setting only means something on Omarchy (Waybar users
+    // can still set show_in_bar in config.toml).
+    if musinator_themes::omarchy::theme_dir().is_none() {
+        v.retain(|r| *r != Row::Bar);
+    }
     v.extend((0..app.calendars.len()).map(Row::Calendar));
     v.push(Row::NewCalendar);
     v

@@ -99,15 +99,34 @@ impl Provider for Vdir {
         if !self.root.is_dir() {
             return Err(Error::Local(format!("the folder {} is not there", self.root.display())));
         }
-        let mut dirs: Vec<PathBuf> = fs::read_dir(&self.root)
-            .map_err(|e| local("can't read the folder", &self.root, e))?
-            .filter_map(|d| d.ok().map(|d| d.path()))
-            .filter(|p| p.is_dir() && !hidden(p))
-            .collect();
-        dirs.sort();
+        // Folders with calendar data (`.ics` files, or vdirsyncer's
+        // `displayname` / `color`), or empty ones (a calendar whose last event
+        // was deleted must not vanish). A folder with other files only is
+        // looked into once more (`root/account/calendar`), else skipped.
+        let has_data =
+            |d: &Path| !ics_files(d).unwrap_or_default().is_empty() || meta(d, "displayname").is_some() || meta(d, "color").is_some();
+        let empty = |d: &Path| fs::read_dir(d).is_ok_and(|mut r| r.next().is_none());
+        let is_calendar = |d: &Path| has_data(d) || empty(d);
+        let subdirs = |d: &Path| -> Result<Vec<PathBuf>> {
+            let mut v: Vec<PathBuf> = fs::read_dir(d)
+                .map_err(|e| local("can't read the folder", d, e))?
+                .filter_map(|d| d.ok().map(|d| d.path()))
+                .filter(|p| p.is_dir() && !hidden(p))
+                .collect();
+            v.sort();
+            Ok(v)
+        };
+        let mut dirs = Vec::new();
         // Pointed straight at one calendar folder.
-        if !ics_files(&self.root)?.is_empty() || meta(&self.root, "displayname").is_some() {
-            dirs.insert(0, self.root.clone());
+        if has_data(&self.root) {
+            dirs.push(self.root.clone());
+        }
+        for d in subdirs(&self.root)? {
+            if is_calendar(&d) {
+                dirs.push(d);
+            } else {
+                dirs.extend(subdirs(&d).unwrap_or_default().into_iter().filter(|s| is_calendar(s)));
+            }
         }
         Ok(dirs
             .into_iter()
@@ -223,12 +242,20 @@ mod tests {
         fs::write(d.0.join("work/displayname"), "Work\n").unwrap();
         fs::write(d.0.join("work/color"), "#FF8800FF\n").unwrap();
         fs::create_dir_all(d.0.join("home")).unwrap();
+        fs::write(d.0.join("home/a.ics"), ICS).unwrap();
         fs::create_dir_all(d.0.join(".hidden")).unwrap();
+        // No calendar data: skipped. One level deeper: found.
+        fs::create_dir_all(d.0.join("notes")).unwrap();
+        fs::write(d.0.join("notes/todo.txt"), "x").unwrap();
+        fs::create_dir_all(d.0.join("fastmail/family")).unwrap();
+        fs::write(d.0.join("fastmail/family/displayname"), "Family\n").unwrap();
+        // An emptied calendar stays.
+        fs::create_dir_all(d.0.join("travel")).unwrap();
         let cals = Vdir::new(&d.0).calendars().unwrap();
         let names: Vec<&str> = cals.iter().map(|c| c.name.as_str()).collect();
-        assert_eq!(names, ["home", "Work"]);
-        assert_eq!(cals[1].color.as_deref(), Some("#ff8800"));
-        assert!(!cals[1].read_only);
+        assert_eq!(names, ["Family", "home", "travel", "Work"]);
+        assert_eq!(cals[3].color.as_deref(), Some("#ff8800"));
+        assert!(!cals[3].read_only);
         assert!(matches!(Vdir::new(d.0.join("missing")).calendars(), Err(Error::Local(_))));
     }
 

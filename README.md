@@ -116,6 +116,35 @@ calinator accounts --json                      # last sync, changes waiting to s
 calinator doctor
 ```
 
+### Sync status for scripts and bars
+
+`calinator accounts --json` reads the calendar file only, so it is cheap to call from a status bar: no sync, no network. Per account: `last_sync` (last successful sync), `error`, `pending` (changes made here that have not reached the server yet) and `conflicts` (versions Calinator kept for you to look at; see `!` in the app). The two counts are separate on purpose: pending changes drain to 0 at the next good sync, conflicts stay until you deal with them.
+
+An offline laptop after two edits, with one older conflict (`error` starts with `offline:` and says what failed; it is `null` after a good sync):
+
+```json
+[
+  {
+    "id": "01m95bk5hxmhvj69ajqeyvsty9",
+    "kind": "Google",
+    "name": "you@gmail.com",
+    "url": "",
+    "user": "you@gmail.com",
+    "last_sync": "2026-12-06T08:15:02Z",
+    "error": "offline: …",
+    "pending": 2,
+    "conflicts": 1
+  }
+]
+```
+
+For example, a bar module that shows `⟳ 2` while changes wait and `! 1` while a conflict waits:
+
+```bash
+calinator accounts --json | jq -r 'map(.pending) | add as $p | (if $p > 0 then "⟳ \($p)" else "" end)'
+calinator accounts --json | jq -r 'map(.conflicts) | add as $c | (if $c > 0 then "! \($c)" else "" end)'
+```
+
 ## Accounts and sync
 
 Press `@` to add an account. Changes sync both ways about every 30 seconds while the app is open, and right after you change something. With the reminder service on (`calinator daemon --install`) they also sync when the app is closed.
@@ -142,7 +171,7 @@ If vdirsyncer already syncs your calendars into a folder, Calinator can use that
 calinator accounts add vdir ~/.calendars
 ```
 
-Each subfolder is a calendar (its `displayname` and `color` files are used). Calinator writes changes back as `.ics` files; run `vdirsyncer sync` (or its timer) to send them to the server. A file vdirsyncer changed meanwhile is never overwritten: Calinator keeps your version in the conflicts list (`!`).
+Each subfolder with `.ics` files (or vdirsyncer's `displayname` / `color` files) is a calendar; folders holding something else are skipped, and one level deeper is searched too (`~/.calendars/fastmail/work`). Calinator writes changes back as `.ics` files; run `vdirsyncer sync` (or its timer) to send them to the server. A file vdirsyncer changed meanwhile is never overwritten: Calinator keeps your version in the conflicts list (`!`).
 
 ## Omarchy bar / Waybar
 

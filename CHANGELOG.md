@@ -2,6 +2,13 @@
 
 The section for a version is its release note on GitHub, and what Calinator shows when you press `U`.
 
+## v0.1.10
+
+- **vdirsyncer folders:** only subfolders with calendar data (`.ics` files, or `displayname` / `color`) become calendars; other folders are skipped, and one level deeper is searched too (`~/.calendars/fastmail/work`). An emptied calendar folder stays. Thanks u/carlocapocasa.
+- Settings hides "Show in Omarchy bar" when you are not on Omarchy (`show_in_bar` still works in config.toml for Waybar).
+- README: how to use `calinator accounts --json` for a status bar, with an offline example. Thanks u/KingsleyAK.
+- Dependency updates (rusqlite 0.43, sha2 0.11, base64 0.23, ureq, toml) and actions/checkout v7.
+
 ## v0.1.9
 
 - **Transparent background:** Settings → Transparent background (or `transparent = true` in config.toml) lets your terminal's background, transparency and blur show through. Dialogs stay solid.
